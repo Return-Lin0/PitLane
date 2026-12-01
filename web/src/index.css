@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-f1-red: #e10600;
+  --color-f1-dark: #15151e;
+}
+
+body {
+  @apply bg-zinc-50 text-zinc-900 antialiased;
+}
+
+/* 放进 base 层：否则未分层规则会盖过 utilities 层，导致 text-white 之类的工具类失效 */
+@layer base {
+  a {
+    @apply text-inherit no-underline;
+  }
+}
+
+.card {
+  @apply rounded-xl border border-zinc-200 bg-white p-4 shadow-sm;
+}
+
+.th {
+  @apply px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-zinc-500;
+}
+
+.td {
+  @apply px-3 py-2 text-sm;
+}
