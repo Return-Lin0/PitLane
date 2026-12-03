@@ -25,3 +25,6 @@ api/bin/
 # 本地测试临时文件（截图、无头浏览器 profile、esbuild 临时目录）
 .tmp/
 web/tsconfig.tsbuildinfo
+
+# 每日同步日志
+logs/

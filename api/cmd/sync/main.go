@@ -96,55 +96,101 @@ func run() error {
 	}
 
 	for _, y := range years {
-		ds, err := ingest.Fetch(ctx, api, y)
-		if err != nil {
-			return fmt.Errorf("%d 赛季: %w", y, err)
-		}
-
 		if *dryRun {
-			fmt.Printf("[%d] 分站 %d，车手 %d，车队 %d，成绩 %d 条，积分榜轮次 %d\n",
-				y, len(ds.Races), len(ds.Drivers), len(ds.Constructors),
-				countResults(ds), len(ds.DriverStandings))
-			for _, r := range ds.Races {
-				round := jolpica.Atoi(r.Round)
-				if round == nil {
-					continue
-				}
-				fmt.Printf("  R%-2s %-40s 正赛 %2d 条", r.Round, r.RaceName, len(ds.Results[*round]))
-				if sprint, ok := ds.SprintResults[*round]; ok {
-					fmt.Printf("，冲刺 %2d 条", len(sprint))
-				}
-				fmt.Println()
-			}
-			if ofClient != nil {
-				of, err := ingest.FetchOpenF1(ctx, ofClient, y, ds.Races, logf)
-				if err != nil {
-					return fmt.Errorf("%d 赛季 OpenF1: %w", y, err)
-				}
-				fmt.Printf("[%d] OpenF1：%d 节成绩（练习赛/排位赛/冲刺排位）\n", y, countOFSessions(of))
+			if err := printDryRun(ctx, api, ofClient, y); err != nil {
+				return err
 			}
 			continue
 		}
-
-		st, err := ing.Write(ctx, ds)
-		if err != nil {
+		if err := runSeason(ctx, ing, api, ofClient, y); err != nil {
 			return fmt.Errorf("%d 赛季: %w", y, err)
 		}
-		fmt.Printf("[%d] 写入完成：赛道 %d，车队 %d，车手 %d，分站 %d，节次 %d，成绩 %d，车手积分 %d，车队积分 %d\n",
-			y, st.Circuits, st.Constructors, st.Drivers, st.Races, st.Sessions,
-			st.Results, st.DriverStandings, st.ConstructorStandings)
+	}
+	return nil
+}
 
-		if ofClient != nil {
-			of, err := ingest.FetchOpenF1(ctx, ofClient, y, ds.Races, logf)
-			if err != nil {
-				return fmt.Errorf("%d 赛季 OpenF1: %w", y, err)
-			}
-			n, err := ing.WriteOpenF1(ctx, of)
-			if err != nil {
-				return fmt.Errorf("%d 赛季 OpenF1 写库: %w", y, err)
-			}
-			fmt.Printf("[%d] OpenF1 补全：%d 节、%d 条成绩\n", y, countOFSessions(of), n)
+// runSeason 同步一个赛季，并在 sync_log 里记录开始与结束（成功或失败都回填）。
+func runSeason(ctx context.Context, ing *ingest.Ingester, api *jolpica.Client, ofClient *openf1.Client, season int) error {
+	source := "jolpica"
+	if ofClient != nil {
+		source = "jolpica+openf1"
+	}
+
+	logID, err := ing.InsertSyncLog(ctx, season, source)
+	if err != nil {
+		return fmt.Errorf("写入 sync_log 失败: %w", err)
+	}
+
+	rows, syncErr := syncSeason(ctx, ing, api, ofClient, season)
+
+	errMsg := ""
+	if syncErr != nil {
+		errMsg = syncErr.Error()
+	}
+	if finishErr := ing.FinishSyncLog(ctx, logID, rows, errMsg); finishErr != nil && syncErr == nil {
+		return fmt.Errorf("更新 sync_log 失败: %w", finishErr)
+	}
+	return syncErr
+}
+
+// syncSeason 拉取并写入单个赛季，返回本次写入的成绩条数（正赛/冲刺 + OpenF1 补全）。
+func syncSeason(ctx context.Context, ing *ingest.Ingester, api *jolpica.Client, ofClient *openf1.Client, season int) (int, error) {
+	ds, err := ingest.Fetch(ctx, api, season)
+	if err != nil {
+		return 0, fmt.Errorf("%d 赛季: %w", season, err)
+	}
+
+	st, err := ing.Write(ctx, ds)
+	if err != nil {
+		return 0, fmt.Errorf("%d 赛季: %w", season, err)
+	}
+	fmt.Printf("[%d] 写入完成：赛道 %d，车队 %d，车手 %d，分站 %d，节次 %d，成绩 %d，车手积分 %d，车队积分 %d\n",
+		season, st.Circuits, st.Constructors, st.Drivers, st.Races, st.Sessions,
+		st.Results, st.DriverStandings, st.ConstructorStandings)
+
+	rows := st.Results
+	if ofClient != nil {
+		of, err := ingest.FetchOpenF1(ctx, ofClient, season, ds.Races, logf)
+		if err != nil {
+			return rows, fmt.Errorf("%d 赛季 OpenF1: %w", season, err)
 		}
+		n, err := ing.WriteOpenF1(ctx, of)
+		if err != nil {
+			return rows, fmt.Errorf("%d 赛季 OpenF1 写库: %w", season, err)
+		}
+		rows += n
+		fmt.Printf("[%d] OpenF1 补全：%d 节、%d 条成绩\n", season, countOFSessions(of), n)
+	}
+	return rows, nil
+}
+
+// printDryRun 只打印统计，不写库、不写 sync_log。
+func printDryRun(ctx context.Context, api *jolpica.Client, ofClient *openf1.Client, season int) error {
+	ds, err := ingest.Fetch(ctx, api, season)
+	if err != nil {
+		return fmt.Errorf("%d 赛季: %w", season, err)
+	}
+
+	fmt.Printf("[%d] 分站 %d，车手 %d，车队 %d，成绩 %d 条，积分榜轮次 %d\n",
+		season, len(ds.Races), len(ds.Drivers), len(ds.Constructors),
+		countResults(ds), len(ds.DriverStandings))
+	for _, r := range ds.Races {
+		round := jolpica.Atoi(r.Round)
+		if round == nil {
+			continue
+		}
+		fmt.Printf("  R%-2s %-40s 正赛 %2d 条", r.Round, r.RaceName, len(ds.Results[*round]))
+		if sprint, ok := ds.SprintResults[*round]; ok {
+			fmt.Printf("，冲刺 %2d 条", len(sprint))
+		}
+		fmt.Println()
+	}
+	if ofClient != nil {
+		of, err := ingest.FetchOpenF1(ctx, ofClient, season, ds.Races, logf)
+		if err != nil {
+			return fmt.Errorf("%d 赛季 OpenF1: %w", season, err)
+		}
+		fmt.Printf("[%d] OpenF1：%d 节成绩（练习赛/排位赛/冲刺排位）\n", season, countOFSessions(of))
 	}
 	return nil
 }
