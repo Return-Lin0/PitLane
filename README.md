@@ -218,6 +218,7 @@ $psql = 'D:\yan\postgres\binaries\bin\psql.exe'
 - CI：`.github/workflows/ci.yml`（api：`go vet ./...` + `go test ./...`；web：`npm ci` + `tsc --noEmit` + `vite build`）
 - `sync_log`：迁移 `0003_sync_log.sql`，`cmd/sync` 每赛季写入一行（开始插入、结束回填 `rows_written` / `error`）
 - 每日定时同步：`scripts/sync-daily.ps1`（日志写 `logs\sync-YYYY-MM-DD.log`），README 含 `schtasks` 注册方法
+- P1 动线：导航新增「赛果」并默认定位最近完赛站；赛道时区（迁移 `0004_add_circuit_timezone.sql`），分站详情与首页 Hero 双时区（赛道当地 + 本地）；页脚显示「数据更新于 X 分钟前」，超 24 小时转警示色（`/api/v1/meta` 取最近一次成功同步时间）；首页赛历从下一站开始横向滚动；404 页与接口失败重试按钮
 
 未完成：
 

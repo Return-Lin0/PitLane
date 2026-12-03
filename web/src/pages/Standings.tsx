@@ -26,7 +26,7 @@ export function Standings() {
   })
 
   if (seasons.isLoading) return <Loading />
-  if (seasons.error) return <ErrorBox error={seasons.error} />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
   const rows = tab === 'drivers' ? drivers : constructors
   const maxPoints = Math.max(1, ...((rows.data ?? []).map((r) => r.points) as number[]))
@@ -66,7 +66,7 @@ export function Standings() {
       </div>
 
       {rows.isLoading && <Loading />}
-      {rows.error && <ErrorBox error={rows.error} />}
+      {rows.error && <ErrorBox error={rows.error} onRetry={() => rows.refetch()} />}
       {rows.data && rows.data.length === 0 && <Empty text="该赛季暂无积分数据" />}
 
       {rows.data && rows.data.length > 0 && (

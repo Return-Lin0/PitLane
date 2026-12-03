@@ -15,7 +15,7 @@ export function TeamDetail() {
   })
 
   if (team.isLoading) return <Loading />
-  if (team.error) return <ErrorBox error={team.error} />
+  if (team.error) return <ErrorBox error={team.error} onRetry={() => team.refetch()} />
   if (!team.data) return null
 
   const t = team.data

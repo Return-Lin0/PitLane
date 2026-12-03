@@ -4,7 +4,7 @@ import { Countdown } from '../components/Countdown'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { RaceCard } from '../components/RaceCard'
 import { api } from '../lib/api'
-import { formatLocal, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam } from '../lib/format'
+import { formatInZone, formatLocal, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam, zoneAbbr } from '../lib/format'
 import { SESSION_LABEL } from '../lib/types'
 
 export function Home() {
@@ -23,15 +23,26 @@ export function Home() {
     enabled: year !== undefined,
   })
 
-  if (seasons.isLoading || races.isLoading) return <Loading />
-  if (seasons.error) return <ErrorBox error={seasons.error} />
-  if (races.error) return <ErrorBox error={races.error} />
-
   const list = races.data ?? []
   const next = list.find((r) => r.status !== 'finished')
   const last = [...list].reverse().find((r) => r.status === 'finished')
+
+  const lastRace = useQuery({
+    queryKey: ['race', last?.season, last?.round],
+    queryFn: () => api.race(last!.season, last!.round),
+    enabled: last !== undefined,
+  })
+
+  if (seasons.isLoading || races.isLoading) return <Loading />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
+  if (races.error) return <ErrorBox error={races.error} onRetry={() => races.refetch()} />
+
   const nextSession = next?.sessions?.find((s) => s.status !== 'finished')
   const countdownTarget = nextSession?.startsAt ?? (next ? `${next.date}T00:00:00Z` : undefined)
+  // 赛历横条从下一站开始展示；赛季已全部结束时展示最后 6 站
+  const upcomingStart = list.findIndex((r) => r.status !== 'finished')
+  const raceStrip = upcomingStart >= 0 ? list.slice(upcomingStart) : list.slice(-6)
+  const podium = lastRace.data?.podium ?? []
 
   return (
     <div className="space-y-8">
@@ -56,7 +67,19 @@ export function Home() {
               )}
             </div>
             <div className="text-sm text-zinc-400">
-              下一节次：{nextSession ? formatLocal(nextSession.startsAt) : '待定'}
+              {nextSession && next.circuit.timezone ? (
+                <>
+                  <div>
+                    赛道当地时间 {formatInZone(nextSession.startsAt, next.circuit.timezone)}
+                    <span className="ml-1 text-xs text-zinc-500">
+                      （{zoneAbbr(next.circuit.timezone, nextSession.startsAt)}）
+                    </span>
+                  </div>
+                  <div className="text-zinc-500">我的时间 {formatLocal(nextSession.startsAt)}</div>
+                </>
+              ) : (
+                <div>下一节次：{nextSession ? formatLocal(nextSession.startsAt) : '待定'}</div>
+              )}
             </div>
           </div>
           <Link
@@ -84,13 +107,14 @@ export function Home() {
               </Link>
             </div>
             <ol className="mt-3 space-y-1 text-sm">
-              {(last.podium ?? []).map((p) => (
+              {podium.map((p) => (
                 <li key={p.position} className="flex gap-3">
                   <span className="w-5 text-zinc-400">{p.position}</span>
                   <span className="font-medium">{zhDriverName(p.driverId, p.name)}</span>
                   <span className="text-zinc-500">{zhTeam(p.team)}</span>
                 </li>
               ))}
+              {podium.length === 0 && <li className="text-sm text-zinc-400">暂未获取到领奖台信息</li>}
             </ol>
           </div>
         </section>
@@ -98,9 +122,11 @@ export function Home() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">赛历</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {list.slice(0, 6).map((r) => (
-            <RaceCard key={r.round} race={r} />
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {raceStrip.map((r) => (
+            <div key={r.round} className="w-[300px] shrink-0">
+              <RaceCard race={r} />
+            </div>
           ))}
         </div>
         <Link to="/races" className="mt-3 inline-block text-sm text-f1-red hover:underline">

@@ -5,7 +5,7 @@ import { ErrorBox, Loading } from '../components/Feedback'
 import { Headshot } from '../components/Identity'
 import { StatusBadge } from '../components/StatusBadge'
 import { api } from '../lib/api'
-import { formatLocal, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam } from '../lib/format'
+import { formatInZone, formatLocal, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam, zoneAbbr } from '../lib/format'
 import { SESSION_LABEL, type SessionKind } from '../lib/types'
 
 const RESULT_TABS: SessionKind[] = ['race', 'qualifying', 'sprint_qualifying', 'sprint', 'fp1', 'fp2', 'fp3']
@@ -22,12 +22,13 @@ export function RaceDetail() {
   })
 
   if (race.isLoading) return <Loading />
-  if (race.error) return <ErrorBox error={race.error} />
+  if (race.error) return <ErrorBox error={race.error} onRetry={() => race.refetch()} />
   if (!race.data) return null
 
   const data = race.data
   const nextSession = data.sessions?.find((s) => s.status !== 'finished')
   const available = new Set((data.sessions ?? []).map((s) => s.kind))
+  const tz = data.circuit.timezone
 
   return (
     <div className="space-y-6">
@@ -49,6 +50,7 @@ export function RaceDetail() {
           <thead className="border-b border-zinc-200">
             <tr>
               <th className="th">节次</th>
+              {tz && <th className="th">赛道当地时间</th>}
               <th className="th">我的时间</th>
               <th className="th">倒计时</th>
               <th className="th">状态</th>
@@ -63,6 +65,12 @@ export function RaceDetail() {
                 }`}
               >
                 <td className="td font-medium">{SESSION_LABEL[s.kind] ?? s.kind}</td>
+                {tz && (
+                  <td className="td">
+                    {formatInZone(s.startsAt, tz)}
+                    <span className="ml-1 text-xs text-zinc-400">{zoneAbbr(tz, s.startsAt)}</span>
+                  </td>
+                )}
                 <td className="td">{formatLocal(s.startsAt)}</td>
                 <td className="td text-zinc-500">
                   {s.status === 'finished' ? '—' : <Countdown target={s.startsAt} />}
@@ -74,7 +82,7 @@ export function RaceDetail() {
             ))}
             {(data.sessions ?? []).length === 0 && (
               <tr>
-                <td className="td text-zinc-400" colSpan={4}>
+                <td className="td text-zinc-400" colSpan={tz ? 5 : 4}>
                   暂无节次时间数据
                 </td>
               </tr>

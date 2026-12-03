@@ -24,6 +24,36 @@ export function formatInZone(iso: string, timeZone: string): string {
   return formatInTimeZone(new Date(iso), timeZone, 'MM月dd日 HH:mm', { locale: zhCN })
 }
 
+/** 时区缩写，如 GMT+8、GMT+1；无法识别时回退到时区名 */
+export function zoneAbbr(timeZone?: string, iso?: string): string {
+  if (!timeZone) return ''
+  try {
+    return (
+      new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        timeZoneName: 'shortOffset',
+        hour: '2-digit',
+      })
+        .formatToParts(iso ? new Date(iso) : new Date())
+        .find((p) => p.type === 'timeZoneName')?.value ?? timeZone
+    )
+  } catch {
+    return timeZone
+  }
+}
+
+/** 相对时间：刚刚 / X 分钟前 / X 小时前 / X 天前 */
+export function relativeFromNow(iso: string, now = Date.now()): string {
+  const diff = now - new Date(iso).getTime()
+  if (!Number.isFinite(diff) || diff < 0) return '刚刚'
+  const min = Math.floor(diff / 60000)
+  if (min < 1) return '刚刚'
+  if (min < 60) return `${min} 分钟前`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} 小时前`
+  return `${Math.floor(h / 24)} 天前`
+}
+
 /** 日期区间：2026-03-06 - 2026-03-08 */
 export function formatRange(startISO: string, endISO: string): string {
   return `${formatLocalDay(startISO)} - ${formatLocalDay(endISO)}`

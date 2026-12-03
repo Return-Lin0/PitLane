@@ -16,7 +16,7 @@ export function Races() {
   })
 
   if (seasons.isLoading) return <Loading />
-  if (seasons.error) return <ErrorBox error={seasons.error} />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
   return (
     <div className="space-y-4">
@@ -36,7 +36,7 @@ export function Races() {
       </div>
 
       {races.isLoading && <Loading />}
-      {races.error && <ErrorBox error={races.error} />}
+      {races.error && <ErrorBox error={races.error} onRetry={() => races.refetch()} />}
 
       {races.data && races.data.length === 0 && (
         <div className="card text-sm text-zinc-500">该赛季暂未导入赛历。</div>

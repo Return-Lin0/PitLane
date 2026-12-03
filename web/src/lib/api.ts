@@ -22,6 +22,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
+  meta: () => get<{ updatedAt: string }>('/meta'),
   seasons: () => get<number[]>('/seasons'),
   races: (year: number) => get<import('./types').Race[]>(`/seasons/${year}/races`),
   race: (year: number, round: number) => get<import('./types').Race>(`/races/${year}/${round}`),

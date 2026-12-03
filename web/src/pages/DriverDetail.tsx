@@ -15,7 +15,7 @@ export function DriverDetail() {
   })
 
   if (driver.isLoading) return <Loading />
-  if (driver.error) return <ErrorBox error={driver.error} />
+  if (driver.error) return <ErrorBox error={driver.error} onRetry={() => driver.refetch()} />
   if (!driver.data) return null
 
   const d = driver.data

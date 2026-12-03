@@ -18,7 +18,7 @@ export function Teams() {
   })
 
   if (seasons.isLoading) return <Loading />
-  if (seasons.error) return <ErrorBox error={seasons.error} />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
   return (
     <div className="space-y-4">
@@ -38,7 +38,7 @@ export function Teams() {
       </div>
 
       {teams.isLoading && <Loading />}
-      {teams.error && <ErrorBox error={teams.error} />}
+      {teams.error && <ErrorBox error={teams.error} onRetry={() => teams.refetch()} />}
       {teams.data && teams.data.length === 0 && <Empty text="该赛季暂无车队数据" />}
 
       <div className="grid gap-3 sm:grid-cols-2">

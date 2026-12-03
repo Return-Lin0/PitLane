@@ -3,6 +3,8 @@ export interface Circuit {
   name: string
   locality: string
   country: string
+  /** IANA 时区名，如 Europe/London */
+  timezone?: string
   lat?: number
   lng?: number
   url?: string

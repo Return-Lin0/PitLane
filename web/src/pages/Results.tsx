@@ -42,7 +42,6 @@ export function Results() {
   const [params, setParams] = useSearchParams()
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
   const year = Number(params.get('year')) || seasons.data?.[0]
-  const round = Number(params.get('round')) || 1
 
   const races = useQuery({
     queryKey: ['races', year],
@@ -50,10 +49,16 @@ export function Results() {
     enabled: year !== undefined,
   })
 
+  // 默认定位最近一个已完赛分站；赛历未加载完成前先不请求，避免先闪一站的空成绩
+  const list = races.data ?? []
+  const finished = list.filter((r) => r.status === 'finished')
+  const defaultRound = finished[finished.length - 1]?.round ?? list[0]?.round ?? 1
+  const round = Number(params.get('round')) || defaultRound
+
   const raceDetail = useQuery({
     queryKey: ['race', year, round],
     queryFn: () => api.race(year as number, round),
-    enabled: year !== undefined && round > 0,
+    enabled: year !== undefined && races.isSuccess && round > 0,
   })
 
   const availableKinds = (raceDetail.data?.sessions ?? []).map((s) => s.kind)
@@ -66,20 +71,26 @@ export function Results() {
   const results = useQuery({
     queryKey: ['results', year, round, session],
     queryFn: () => api.results(year as number, round, session),
-    enabled: year !== undefined && round > 0,
+    enabled: year !== undefined && races.isSuccess && round > 0,
   })
 
   const race = races.data?.find((r) => r.round === round)
   const rows = results.data ?? []
   const winner = rows.find((r) => r.position === 1)
 
-  const update = (next: Record<string, string>) => {
+  // 传 null 表示从 URL 中移除该参数（切换赛季时用它回到默认站）
+  const update = (next: Record<string, string | null>) => {
     const merged = new URLSearchParams(params)
-    Object.entries(next).forEach(([k, v]) => merged.set(k, v))
+    Object.entries(next).forEach(([k, v]) => {
+      if (v === null) merged.delete(k)
+      else merged.set(k, v)
+    })
     setParams(merged, { replace: true })
   }
 
-  if (seasons.isLoading) return <Loading />
+  if (seasons.isLoading || races.isLoading) return <Loading />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
+  if (races.error) return <ErrorBox error={races.error} onRetry={() => races.refetch()} />
 
   return (
     <div className="space-y-4">
@@ -89,7 +100,7 @@ export function Results() {
         <select
           className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
           value={year ?? ''}
-          onChange={(e) => update({ year: e.target.value, round: '1', session: 'race' })}
+          onChange={(e) => update({ year: e.target.value, round: null, session: 'race' })}
         >
           {(seasons.data ?? []).map((y) => (
             <option key={y} value={y}>
@@ -134,7 +145,7 @@ export function Results() {
       )}
 
       {results.isLoading && <Loading />}
-      {results.error && <ErrorBox error={results.error} />}
+      {results.error && <ErrorBox error={results.error} onRetry={() => results.refetch()} />}
       {results.data && results.data.length === 0 && <Empty text="该场次暂无成绩数据" />}
 
       {results.data && results.data.length > 0 && (

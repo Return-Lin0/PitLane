@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { NotFound } from './components/Feedback'
 import { DriverDetail } from './pages/DriverDetail'
 import { Drivers } from './pages/Drivers'
 import { Home } from './pages/Home'
@@ -23,7 +24,7 @@ export default function App() {
         <Route path="drivers/:id" element={<DriverDetail />} />
         <Route path="teams" element={<Teams />} />
         <Route path="teams/:id" element={<TeamDetail />} />
-        <Route path="*" element={<div className="py-20 text-center text-zinc-500">页面不存在</div>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )

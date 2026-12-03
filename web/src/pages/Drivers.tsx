@@ -18,7 +18,7 @@ export function Drivers() {
   })
 
   if (seasons.isLoading) return <Loading />
-  if (seasons.error) return <ErrorBox error={seasons.error} />
+  if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
   return (
     <div className="space-y-4">
@@ -38,7 +38,7 @@ export function Drivers() {
       </div>
 
       {drivers.isLoading && <Loading />}
-      {drivers.error && <ErrorBox error={drivers.error} />}
+      {drivers.error && <ErrorBox error={drivers.error} onRetry={() => drivers.refetch()} />}
       {drivers.data && drivers.data.length === 0 && <Empty text="该赛季暂无车手数据" />}
 
       {drivers.data && drivers.data.length > 0 && (
