@@ -20,6 +20,7 @@ func NewRouter(st store.Store, opts Options) http.Handler {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.Health)
+	mux.HandleFunc("GET /api/v1/meta", h.Meta)
 	mux.HandleFunc("GET /api/v1/seasons", h.Seasons)
 	mux.HandleFunc("GET /api/v1/seasons/{year}/races", h.Races)
 	mux.HandleFunc("GET /api/v1/races/{year}/{round}", h.Race)

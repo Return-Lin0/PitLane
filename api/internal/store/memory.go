@@ -159,3 +159,8 @@ func (m *Memory) Constructor(_ context.Context, id string) (model.Constructor, e
 	}
 	return model.Constructor{}, ErrNotFound
 }
+
+// LastSyncAt：demo 模式没有真实同步记录，返回当前时间。
+func (m *Memory) LastSyncAt(context.Context) (time.Time, bool, error) {
+	return time.Now().UTC(), true, nil
+}

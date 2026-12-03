@@ -8,6 +8,7 @@ type Circuit struct {
 	Name     string   `json:"name"`
 	Locality string   `json:"locality"`
 	Country  string   `json:"country"`
+	Timezone string   `json:"timezone,omitempty"` // IANA 名称，如 Europe/London
 	Lat      *float64 `json:"lat,omitempty"`
 	Lng      *float64 `json:"lng,omitempty"`
 	URL      string   `json:"url,omitempty"`

@@ -51,7 +51,7 @@ func (p *Postgres) Races(ctx context.Context, year int) ([]model.Race, error) {
 	const q = `
 SELECT r.season, r.round, r.name, r.date::text,
        COALESCE(r.time::text, ''),
-       c.id, c.name, c.locality, c.country, c.lat, c.lng, c.url, c.length_km, c.corners,
+       c.id, c.name, c.locality, c.country, c.timezone, c.lat, c.lng, c.url, c.length_km, c.corners,
        (SELECT MIN(s.starts_at) FROM sessions s WHERE s.race_id = r.id),
        (SELECT MAX(s.starts_at) FROM sessions s WHERE s.race_id = r.id)
 FROM races r
@@ -74,7 +74,7 @@ ORDER BY r.round`
 			first, last *time.Time
 		)
 		if err := rows.Scan(&r.Season, &r.Round, &r.Name, &r.Date, &timeStr,
-			&c.ID, &c.Name, &c.Locality, &c.Country, &c.Lat, &c.Lng, &c.URL, &c.LengthKm, &c.Corners,
+			&c.ID, &c.Name, &c.Locality, &c.Country, &c.Timezone, &c.Lat, &c.Lng, &c.URL, &c.LengthKm, &c.Corners,
 			&first, &last); err != nil {
 			return nil, err
 		}
@@ -85,7 +85,38 @@ ORDER BY r.round`
 		r.Status = raceStatus(now, first, last)
 		out = append(out, r)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	// 填充各站节次（首页 Hero 需要下一节次时间；详情页另有完整查询）
+	sessRows, err := p.pool.Query(ctx, `
+SELECT r.round, s.kind, s.starts_at, s.status
+FROM sessions s
+JOIN races r ON r.id = s.race_id
+WHERE r.season = $1
+ORDER BY r.round, s.starts_at`, year)
+	if err != nil {
+		return nil, err
+	}
+	defer sessRows.Close()
+	idx := make(map[int]int, len(out))
+	for i := range out {
+		idx[out[i].Round] = i
+	}
+	for sessRows.Next() {
+		var (
+			round int
+			s     model.Session
+		)
+		if err := sessRows.Scan(&round, &s.Kind, &s.StartsAt, &s.Status); err != nil {
+			return nil, err
+		}
+		if i, ok := idx[round]; ok {
+			out[i].Sessions = append(out[i].Sessions, s)
+		}
+	}
+	return out, sessRows.Err()
 }
 
 func raceStatus(now time.Time, first, last *time.Time) string {
@@ -102,7 +133,7 @@ func raceStatus(now time.Time, first, last *time.Time) string {
 func (p *Postgres) Race(ctx context.Context, year, round int) (model.Race, error) {
 	const q = `
 SELECT r.season, r.round, r.name, r.date::text, COALESCE(r.time::text, ''),
-       c.id, c.name, c.locality, c.country, c.lat, c.lng, c.url, c.length_km, c.corners
+       c.id, c.name, c.locality, c.country, c.timezone, c.lat, c.lng, c.url, c.length_km, c.corners
 FROM races r
 JOIN circuits c ON c.id = r.circuit_id
 WHERE r.season = $1 AND r.round = $2`
@@ -113,7 +144,7 @@ WHERE r.season = $1 AND r.round = $2`
 	)
 	err := p.pool.QueryRow(ctx, q, year, round).Scan(
 		&r.Season, &r.Round, &r.Name, &r.Date, &timeStr,
-		&c.ID, &c.Name, &c.Locality, &c.Country, &c.Lat, &c.Lng, &c.URL, &c.LengthKm, &c.Corners,
+		&c.ID, &c.Name, &c.Locality, &c.Country, &c.Timezone, &c.Lat, &c.Lng, &c.URL, &c.LengthKm, &c.Corners,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
@@ -336,4 +367,18 @@ func (p *Postgres) Constructor(ctx context.Context, id string) (model.Constructo
 		return model.Constructor{}, err
 	}
 	return c, nil
+}
+
+// LastSyncAt 返回 sync_log 中最近一次成功同步的完成时间。
+func (p *Postgres) LastSyncAt(ctx context.Context) (time.Time, bool, error) {
+	const q = `SELECT MAX(finished_at) FROM sync_log
+	           WHERE finished_at IS NOT NULL AND (error IS NULL OR error = '')`
+	var t *time.Time
+	if err := p.pool.QueryRow(ctx, q).Scan(&t); err != nil {
+		return time.Time{}, false, err
+	}
+	if t == nil {
+		return time.Time{}, false, nil
+	}
+	return *t, true, nil
 }

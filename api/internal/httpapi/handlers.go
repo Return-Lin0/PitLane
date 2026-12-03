@@ -64,6 +64,19 @@ func (h *Handler) Health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+// Meta 返回数据新鲜度：最近一次成功同步的完成时间（无记录时退化为当前时间）。
+func (h *Handler) Meta(w http.ResponseWriter, r *http.Request) {
+	at, ok, err := h.store.LastSyncAt(r.Context())
+	if err != nil || !ok {
+		at = time.Now().UTC()
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, envelope{
+		Data: map[string]string{"updatedAt": at.UTC().Format(time.RFC3339)},
+		Meta: meta{UpdatedAt: at.UTC().Format(time.RFC3339)},
+	})
+}
+
 func (h *Handler) Seasons(w http.ResponseWriter, r *http.Request) {
 	v, err := h.store.Seasons(r.Context())
 	if err != nil {

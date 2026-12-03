@@ -3,6 +3,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"formula1/api/internal/model"
 )
@@ -19,6 +20,8 @@ type Store interface {
 	Driver(ctx context.Context, id string) (model.Driver, error)
 	Constructors(ctx context.Context, year int) ([]model.Constructor, error)
 	Constructor(ctx context.Context, id string) (model.Constructor, error)
+	// LastSyncAt 返回最近一次成功同步的完成时间；ok=false 表示还没有同步记录。
+	LastSyncAt(ctx context.Context) (at time.Time, ok bool, err error)
 }
 
 // ErrNotFound 用于处理器将缺数据映射为 404。
