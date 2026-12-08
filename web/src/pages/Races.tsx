@@ -23,7 +23,7 @@ export function Races() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">赛历</h1>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => setSelected(Number(e.target.value))}
         >
@@ -39,7 +39,7 @@ export function Races() {
       {races.error && <ErrorBox error={races.error} onRetry={() => races.refetch()} />}
 
       {races.data && races.data.length === 0 && (
-        <div className="card text-sm text-zinc-500">该赛季暂未导入赛历。</div>
+        <div className="card text-sm text-muted">该赛季暂未导入赛历。</div>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

@@ -1,8 +1,8 @@
 const styles: Record<string, string> = {
-  upcoming: 'bg-blue-50 text-blue-700 border-blue-200',
-  live: 'bg-red-50 text-red-700 border-red-200',
-  finished: 'bg-zinc-100 text-zinc-600 border-zinc-200',
-  scheduled: 'bg-blue-50 text-blue-700 border-blue-200',
+  upcoming: 'border-blue-400/30 bg-blue-400/10 text-blue-300',
+  live: 'border-red-400/30 bg-red-500/10 text-red-300',
+  finished: 'border-line bg-white/5 text-muted',
+  scheduled: 'border-blue-400/30 bg-blue-400/10 text-blue-300',
 }
 
 const labels: Record<string, string> = {
@@ -15,7 +15,7 @@ const labels: Record<string, string> = {
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${
+      className={`inline-flex items-center rounded border px-2 py-0.5 text-xs ${
         styles[status] ?? styles.scheduled
       }`}
     >

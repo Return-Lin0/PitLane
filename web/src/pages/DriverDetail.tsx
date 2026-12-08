@@ -27,20 +27,20 @@ export function DriverDetail() {
           <Headshot id={d.id} name={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)} size={96} />
           <div className="flex items-baseline gap-3">
             <h1 className="text-2xl font-bold">{zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}</h1>
-            {d.code && <span className="text-sm text-zinc-500">{d.code}</span>}
+            {d.code && <span className="text-sm text-muted">{d.code}</span>}
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-zinc-500">号码</dt>
+            <dt className="text-muted">号码</dt>
             <dd className="font-medium">{d.number ?? '—'}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">国籍</dt>
+            <dt className="text-muted">国籍</dt>
             <dd className="font-medium">{zhNationality(d.nationality)}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">车队</dt>
+            <dt className="text-muted">车队</dt>
             <dd className="font-medium">
               {d.teamId ? (
                 <Link to={`/teams/${d.teamId}`} className="hover:text-f1-red">
@@ -52,7 +52,7 @@ export function DriverDetail() {
             </dd>
           </div>
           <div>
-            <dt className="text-zinc-500">当前积分</dt>
+            <dt className="text-muted">当前积分</dt>
             <dd className="font-medium">{d.points}</dd>
           </div>
         </dl>

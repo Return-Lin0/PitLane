@@ -16,7 +16,7 @@ export function Headshot({ id, name, size = 28, className = '' }: IdentityProps)
   if (!src || failed) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-200 font-semibold text-zinc-600 ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-200 font-semibold text-muted ${className}`}
         style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
         title={name}
       >
@@ -34,7 +34,7 @@ export function Headshot({ id, name, size = 28, className = '' }: IdentityProps)
       height={size}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full bg-zinc-100 object-cover object-top ring-1 ring-zinc-200 ${className}`}
+      className={`shrink-0 rounded-full bg-zinc-800 object-cover object-top ring-1 ring-white/10 ${className}`}
       style={{ width: size, height: size }}
     />
   )

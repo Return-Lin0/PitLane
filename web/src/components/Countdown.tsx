@@ -12,7 +12,7 @@ export function Countdown({ target, className = '' }: { target: string; classNam
   const done = new Date(target).getTime() <= now
 
   return (
-    <span className={`tabular-nums ${done ? 'text-zinc-400' : 'font-mono'} ${className}`}>
+    <span className={`tabular-nums ${done ? 'text-muted' : 'font-mono'} ${className}`}>
       {countdownText(target, now)}
     </span>
   )

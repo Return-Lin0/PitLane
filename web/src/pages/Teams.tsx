@@ -25,7 +25,7 @@ export function Teams() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">车队</h1>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => setSelected(Number(e.target.value))}
         >
@@ -52,12 +52,12 @@ export function Teams() {
               <TeamBadge id={t.id} name={zhTeam(t.name)} size={40} />
               <div>
                 <div className="font-medium">{zhTeam(t.name)}</div>
-                <div className="text-sm text-zinc-500">{zhNationality(t.nationality)}</div>
+                <div className="text-sm text-muted">{zhNationality(t.nationality)}</div>
               </div>
             </div>
             <div className="text-right text-sm">
               <div className="font-medium">{t.points} 分</div>
-              {t.position > 0 && <div className="text-zinc-500">第 {t.position} 名</div>}
+              {t.position > 0 && <div className="text-muted">第 {t.position} 名</div>}
             </div>
           </Link>
         ))}

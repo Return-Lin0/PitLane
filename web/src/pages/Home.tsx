@@ -1,249 +1,340 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { ErrorBox, Loading } from '../components/Feedback'
-import TrackMap3D from '../components/home/TrackMap3D'
 import { api } from '../lib/api'
-import { zoneAbbr, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam } from '../lib/format'
 import { pickNearestRace } from '../lib/nearest'
-import { LAPS_BY_CIRCUIT, LENGTH_KM_BY_CIRCUIT } from '../lib/trackLayouts'
+import {
+  formatLocal,
+  formatLocalDay,
+  localTimeZone,
+  relativeFromNow,
+  zoneAbbr,
+  zhCircuit,
+  zhCountry,
+  zhDriverName,
+  zhRaceName,
+  zhTeam,
+} from '../lib/format'
+import { FALLBACK_PATH, LAPS_BY_CIRCUIT, LENGTH_KM_BY_CIRCUIT, trackLayout } from '../lib/trackLayouts'
+import { TrackMap2D, hasDrs } from '../components/home/TrackMap2D'
+import type { TrackMode } from '../components/home/TrackMap2D'
+import { ErrorBox, Loading } from '../components/Feedback'
 import { SESSION_LABEL } from '../lib/types'
 
-export { pickNearestRace } from '../lib/nearest'
+const MODES: { key: TrackMode; label: string }[] = [
+  { key: 'sector', label: 'SECTOR' },
+  { key: 'drs', label: 'DRS' },
+  { key: 'clean', label: '纯净' },
+]
 
-function useNow(intervalMs = 1000) {
+function useNow(interval = 1000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs)
+    const id = window.setInterval(() => setNow(Date.now()), interval)
     return () => window.clearInterval(id)
-  }, [intervalMs])
+  }, [interval])
   return now
 }
 
-function formatCountdown(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const days = Math.floor(total / 86400)
-  const hh = String(Math.floor((total % 86400) / 3600)).padStart(2, '0')
-  const mm = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
-  const ss = String(total % 60).padStart(2, '0')
-  return { days, clock: `${hh}:${mm}:${ss}` }
+function pad(n: number): string {
+  return String(n).padStart(2, '0')
 }
 
 export function Home() {
   const now = useNow()
-  // hero 用 100vw 全宽，抵消 Layout 的 max-w 容器；锁住 body 横向滚动避免出现横向滚动条
-  useEffect(() => {
-    const previous = document.body.style.overflowX
-    document.body.style.overflowX = 'hidden'
-    return () => {
-      document.body.style.overflowX = previous
-    }
-  }, [])
-  const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
-  const year = seasons.data?.[0]
+  const [params, setParams] = useSearchParams()
+  const modeParam = params.get('mode')
+  const mode: TrackMode = modeParam === 'drs' || modeParam === 'clean' ? modeParam : 'sector'
 
+  const seasons = useQuery({ queryKey: ['seasons'], queryFn: () => api.seasons() })
+  const year = seasons.data?.[0]
   const races = useQuery({
     queryKey: ['races', year],
     queryFn: () => api.races(year as number),
-    enabled: year !== undefined,
+    enabled: typeof year === 'number',
+  })
+  const meta = useQuery({ queryKey: ['meta'], queryFn: api.meta, staleTime: 5 * 60_000 })
+  const list = races.data ?? []
+
+  const pick = useMemo(() => pickNearestRace(list, now), [list, now])
+  const race = pick?.race ?? null
+
+  const last = useMemo(() => {
+    const finished = list.filter((r) => r.status === 'finished')
+    return finished.length ? finished[finished.length - 1] : null
+  }, [list])
+
+  const detail = useQuery({
+    queryKey: ['race', last?.season, last?.round],
+    queryFn: () => api.race(last!.season, last!.round),
+    enabled: Boolean(last),
   })
 
   const standings = useQuery({
-    queryKey: ['driverStandings', year],
+    queryKey: ['standings', year],
     queryFn: () => api.driverStandings(year as number),
-    enabled: year !== undefined,
+    enabled: typeof year === 'number',
   })
 
-  const list = races.data ?? []
-  const last = [...list].reverse().find((r) => r.status === 'finished')
-
-  const lastRace = useQuery({
-    queryKey: ['race', last?.season, last?.round],
-    queryFn: () => api.race(last!.season, last!.round),
-    enabled: last !== undefined,
-  })
+  const strip = useMemo(() => {
+    const idx = list.findIndex((r) => r.status !== 'finished')
+    return idx >= 0 ? list.slice(idx) : list.slice(-6)
+  }, [list])
+  const nextRound = strip[0]?.round
 
   if (seasons.isLoading || races.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
   if (races.error) return <ErrorBox error={races.error} onRetry={() => races.refetch()} />
 
-  const nearest = pickNearestRace(list, now)
-  const race = nearest?.race
-  const nearestSession = race?.sessions?.find((s) => new Date(s.startsAt).getTime() === nearest?.at)
-  const upcoming = Boolean(race && nearest && nearest.at > now)
-  const live = race?.status === 'live'
-  const finishedDays = nearest ? Math.floor(nearest.diffMs / 86400000) : 0
-  const countdown = nearest && upcoming ? formatCountdown(nearest.at - now) : null
-  const statusLabel = live
-    ? 'LIVE'
-    : upcoming
-      ? `距 ${SESSION_LABEL[nearestSession?.kind ?? 'race']}`
-      : finishedDays >= 1
-        ? `已结束 ${finishedDays} 天`
-        : '刚刚结束'
-  const laps = race ? LAPS_BY_CIRCUIT[race.circuit.id] : undefined
+  const layout = race ? trackLayout(race.circuit.id) : null
   const lengthKm = race ? LENGTH_KM_BY_CIRCUIT[race.circuit.id] : undefined
-  const startIndex = race ? list.findIndex((r) => r.round === race.round) : -1
-  const raceStrip = startIndex >= 0 ? list.slice(startIndex) : list
-  const podium = lastRace.data?.podium ?? []
+  const laps = race ? LAPS_BY_CIRCUIT[race.circuit.id] : undefined
+  const drsReady = hasDrs(race?.circuit.id ?? '')
+  const podium = detail.data?.podium ?? []
+  const top = (standings.data ?? []).slice(0, 5)
+
+  const raceSession = race?.sessions?.find((s) => s.kind === 'race')
+  const session = pick ? race?.sessions?.find((s) => new Date(s.startsAt).getTime() === pick.at) : undefined
+  const sessionLabel = session ? SESSION_LABEL[session.kind] : '比赛'
+  const tz = race?.circuit.timezone
+
+  const selectMode = (next: TrackMode) => {
+    const copy = new URLSearchParams(params)
+    if (next === 'sector') copy.delete('mode')
+    else copy.set('mode', next)
+    setParams(copy, { replace: true })
+  }
+
+  const diff = pick && pick.at > now ? pick.at - now : 0
+  const countdown = {
+    d: Math.floor(diff / 86400000),
+    h: Math.floor((diff % 86400000) / 3600000),
+    m: Math.floor((diff % 3600000) / 60000),
+    s: Math.floor((diff % 60000) / 1000),
+  }
 
   return (
-    <div className="relative ml-[calc(50%-50vw)] w-screen overflow-x-clip bg-[#08080b] text-zinc-100">
-      <section className="flex min-h-[100dvh] flex-col justify-between px-5 pb-6 pt-10 sm:px-10 lg:px-16">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center">
-          <div className="pt-4 lg:pt-10">
-            <p className="text-[11px] font-medium uppercase tracking-[0.25em] text-zinc-500">Nearest Race</p>
+    <div className="bg-bg text-ink">
+      <section className="relative flex min-h-[100svh] flex-col overflow-hidden lg:h-[100svh]">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.22]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)',
+            backgroundSize: '96px 96px',
+            maskImage: 'radial-gradient(ellipse at center, black 25%, transparent 78%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at center, black 25%, transparent 78%)',
+          }}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.65)_100%)]" />
+
+        <div className="relative mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 grid-cols-1 content-center items-center gap-10 px-5 pb-10 pt-24 sm:px-10 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)_minmax(0,250px)] lg:gap-6">
+          {/* 地图：桌面居中列，移动端置顶 */}
+          <div className="order-1 flex items-center justify-center lg:order-2">
+            <TrackMap2D
+              path={layout?.path ?? FALLBACK_PATH}
+              startAt={layout?.startAt}
+              mode={mode}
+              circuitId={race?.circuit.id}
+              className="h-[min(56vh,460px)] w-[min(78vw,460px)] lg:h-[min(72vh,760px)] lg:w-[min(72vh,760px)]"
+            />
+          </div>
+
+          {/* 左 HUD */}
+          <div className="order-2 lg:order-1">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 bg-f1-red" />
+              <span className="kicker">
+                NEXT RACE · ROUND {race ? pad(race.round) : '—'}/{list.length ? pad(list.length) : '—'}
+              </span>
+            </div>
+            <h1 className="mt-5 font-sans text-[clamp(32px,3.4vw,48px)] font-bold leading-[1.02] tracking-[-0.02em]">
+              {race ? zhRaceName(race.name) : '暂无赛历'}
+            </h1>
             {race ? (
               <>
-                <p className="mt-3 text-[11px] uppercase tracking-[0.25em] text-zinc-500">
-                  Round {race.round} · {race.season} 赛季
-                </p>
-                <h1 className="mt-2 text-[clamp(32px,4.6vw,68px)] font-extrabold leading-[0.98] tracking-[-0.02em]">
-                  {race.name}
-                </h1>
-                <div className="mt-10 flex flex-wrap items-end gap-8">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.25em] text-zinc-500">{statusLabel}</p>
-                    <p className="mt-2 font-mono text-4xl font-semibold tabular-nums sm:text-5xl">
-                      {live ? (
-                        <span className="text-f1-red">LIVE</span>
-                      ) : countdown ? (
-                        <>
-                          {countdown.days > 0 && <span className="mr-3 text-2xl sm:text-3xl">{countdown.days} 天</span>}
-                          {countdown.clock}
-                        </>
-                      ) : (
-                        <span className="text-2xl text-zinc-500">—</span>
-                      )}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/races/${race.season}/${race.round}`}
-                    className="mb-1 inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2 text-sm text-zinc-200 transition-colors hover:border-f1-red hover:text-white"
-                  >
-                    查看分站详情 →
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <p className="mt-6 text-sm text-zinc-400">本赛季暂无分站数据。</p>
-            )}
-          </div>
-          <div className="flex flex-col">
-            <div className="relative h-[46vh] min-h-[280px] w-full lg:h-[62vh]">
-              {race && <TrackMap3D circuitId={race.circuit.id} />}
-            </div>
-            {race && (
-              <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <p className="text-xl font-bold tracking-tight text-zinc-100">{zhRaceName(race.name)}</p>
-                <p className="text-xs text-zinc-500">
+                <p className="mt-4 text-sm text-muted">
                   {zhCircuit(race.circuit.name)} · {race.circuit.locality}, {zhCountry(race.circuit.country)}
                 </p>
+                <p className="mt-1 font-display text-[11px] uppercase tracking-[0.22em] text-muted">
+                  {raceSession
+                    ? `${formatLocal(raceSession.startsAt)} ${zoneAbbr(localTimeZone, raceSession.startsAt)}`
+                    : formatLocalDay(race.date)}
+                </p>
+              </>
+            ) : null}
+
+            <div className="mt-9">
+              {race && pick ? (
+                pick.at > now ? (
+                  <div className="font-display">
+                    <div className="flex items-end gap-7">
+                      {[
+                        { v: countdown.d, l: 'DAYS' },
+                        { v: countdown.h, l: 'HRS' },
+                        { v: countdown.m, l: 'MIN' },
+                        { v: countdown.s, l: 'SEC' },
+                      ].map(({ v, l }) => (
+                        <div key={l}>
+                          <div className="text-[clamp(30px,3.2vw,44px)] leading-none tabular-nums">{pad(v)}</div>
+                          <div className="kicker mt-2">{l}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-4 text-xs text-muted">距 {sessionLabel}</p>
+                  </div>
+                ) : race.status === 'live' ? (
+                  <div className="flex items-center gap-2 font-display text-sm tracking-[0.3em] text-f1-red">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-f1-red" /> LIVE
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted">
+                    已结束 {Math.max(1, Math.floor((now - pick.at) / 86400000))} 天
+                  </p>
+                )
+              ) : (
+                <p className="text-sm text-muted">暂无可用赛程</p>
+              )}
+            </div>
+
+            {race ? (
+              <Link
+                to={`/races/${race.season}/${race.round}`}
+                className="mt-9 inline-flex items-center gap-2 border border-line px-4 py-2.5 text-sm font-medium transition-colors hover:border-f1-red hover:text-f1-red"
+              >
+                查看分站详情 <span className="font-display">→</span>
+              </Link>
+            ) : null}
+          </div>
+
+          {/* 右：模式 + Top5 */}
+          <div className="order-3 lg:order-3">
+            <div className="flex items-center gap-6 lg:flex-col lg:items-end lg:gap-4">
+              {MODES.map((m) => {
+                const disabled = m.key === 'drs' && !drsReady
+                const active = mode === m.key && !disabled
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    disabled={disabled}
+                    title={disabled ? '暂无该站 DRS 数据' : undefined}
+                    onClick={() => selectMode(m.key)}
+                    className={`border-b pb-1 text-[11px] uppercase tracking-[0.25em] transition-colors ${
+                      active ? 'border-f1-red text-ink' : 'border-transparent text-muted hover:text-ink'
+                    } ${disabled ? 'cursor-not-allowed opacity-40 hover:text-muted' : ''}`}
+                  >
+                    {m.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="mt-10 lg:mt-14">
+              <div className="kicker mb-4 lg:text-right">DRIVERS · TOP 5</div>
+              <div className="divide-y divide-line">
+                {top.length ? (
+                  top.map((entry) => (
+                    <div key={entry.driverId} className="flex items-baseline gap-3 py-2.5 text-sm">
+                      <span className="w-5 font-display text-[11px] tabular-nums text-muted">{pad(entry.position)}</span>
+                      <span className="min-w-0 flex-1 truncate">{zhDriverName(entry.driverId, entry.name)}</span>
+                      <span className="hidden whitespace-nowrap text-[11px] text-muted xl:inline">{zhTeam(entry.team ?? '')}</span>
+                      <span className="w-9 text-right font-display tabular-nums">{entry.points}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-2 text-sm text-muted">暂无积分数据</p>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
-        {race && (
-          <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 border-t border-white/10 pt-4 text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-            <span>LENGTH {lengthKm?.toFixed(3) ?? '—'} KM</span>
-            <span>CORNERS {race.circuit.corners ?? '—'}</span>
-            <span>LAPS {laps ?? '—'}</span>
-            <span>{zoneAbbr(race.circuit.timezone)}</span>
+
+        {/* 底部 meta 条 */}
+        <div className="relative shrink-0 border-t border-line">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-10 gap-y-2 px-5 py-4 text-[11px] uppercase tracking-[0.22em] text-muted sm:px-10">
+            <span>
+              TRACK <span className="text-ink">{lengthKm ? `${lengthKm} KM` : '—'}</span>
+            </span>
+            <span>
+              CORNERS <span className="text-ink">—</span>
+            </span>
+            <span>
+              LAPS <span className="text-ink">{laps ?? '—'}</span>
+            </span>
+            <span>
+              LOCAL <span className="text-ink">{tz ? zoneAbbr(tz) : '—'}</span>
+            </span>
+            <span className="ml-auto">
+              DATA <span className="text-ink">{meta.data?.updatedAt ? relativeFromNow(meta.data.updatedAt) : '—'}</span>
+            </span>
           </div>
-        )}
+        </div>
       </section>
 
-      <div className="space-y-12 px-5 pb-16 pt-12 sm:px-10 lg:px-16">
-        {last && (
-          <section id="recent">
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-400">最近赛果</h2>
+      <section className="mx-auto max-w-[1440px] px-5 pb-20 sm:px-10">
+        <div className="mt-16 border-t border-line pt-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="kicker">最近赛果</h2>
+            {last ? (
               <Link
-                to={`/results?year=${last.season}&round=${last.round}`}
-                className="text-xs uppercase tracking-[0.2em] text-f1-red hover:text-white"
+                to={`/results?year=${last.season}&round=${last.round}&session=race`}
+                className="text-xs text-muted transition-colors hover:text-ink"
               >
                 完整成绩 →
               </Link>
-            </div>
-            <div className="mt-4 text-base font-medium">{zhRaceName(last.name)}</div>
-            <ol className="mt-2 divide-y divide-white/5">
-              {podium.map((p) => (
-                <li key={p.position} className="flex items-center gap-4 py-3 text-sm">
-                  <span className="w-8 text-lg font-bold tabular-nums text-zinc-600">P{p.position}</span>
-                  <span className="font-medium">{zhDriverName(p.driverId, p.name)}</span>
-                  <span className="text-zinc-500">{zhTeam(p.team)}</span>
-                </li>
+            ) : null}
+          </div>
+          {podium.length ? (
+            <div className="mt-5 divide-y divide-line">
+              {podium.map((entry) => (
+                <div key={entry.position} className="flex items-center gap-5 py-3 text-sm">
+                  <span className="w-8 font-display text-xs tabular-nums text-muted">P{entry.position}</span>
+                  <span>{zhDriverName(entry.driverId, entry.name)}</span>
+                  <span className="ml-auto text-xs text-muted">{zhTeam(entry.team)}</span>
+                </div>
               ))}
-              {podium.length === 0 && <li className="py-3 text-sm text-zinc-500">暂未获取到领奖台信息</li>}
-            </ol>
-          </section>
-        )}
+            </div>
+          ) : (
+            <p className="mt-5 text-sm text-muted">暂无完赛数据</p>
+          )}
+        </div>
 
-        <section>
-          <div className="mb-4 flex items-end justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-400">赛历</h2>
-            <Link to="/races" className="text-xs uppercase tracking-[0.2em] text-f1-red hover:text-white">
+        <div className="mt-16 border-t border-line pt-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="kicker">赛历</h2>
+            <Link to="/races" className="text-xs text-muted transition-colors hover:text-ink">
               完整赛历 →
             </Link>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {raceStrip.map((r) => (
-              <Link
-                key={r.round}
-                to={`/races/${r.season}/${r.round}`}
-                className="w-[280px] shrink-0 rounded-xl p-5 transition-colors hover:bg-white/[0.04]"
-              >
-                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-                  <span>Round {r.round}</span>
-                  <span className={r.status === 'finished' ? 'text-zinc-500' : 'text-f1-red'}>
+          <div className="mt-5 flex gap-8 overflow-x-auto pb-2">
+            {strip.map((r) => {
+              const next = r.round === nextRound && r.status !== 'finished'
+              return (
+                <Link
+                  key={r.round}
+                  to={`/races/${r.season}/${r.round}`}
+                  className="min-w-[170px] shrink-0 border-t border-line pt-3 transition-colors hover:border-f1-red"
+                >
+                  <div className="font-display text-[10px] tracking-[0.25em] text-muted">ROUND {pad(r.round)}</div>
+                  <div className="mt-2 text-sm font-medium">{zhRaceName(r.name)}</div>
+                  <div className="mt-1 font-display text-[11px] tracking-[0.15em] text-muted">{formatLocalDay(r.date)}</div>
+                  <div className="mt-2 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        next ? 'bg-emerald-400' : r.status === 'finished' ? 'bg-f1-red' : 'bg-zinc-600'
+                      }`}
+                    />
                     {r.status === 'finished' ? '已结束' : r.status === 'live' ? '进行中' : '待开赛'}
-                  </span>
-                </div>
-                <div className="mt-2 text-base font-semibold">{zhRaceName(r.name)}</div>
-                <div className="mt-1 text-xs text-zinc-500">
-                  {zhCircuit(r.circuit.name)}
-                </div>
-                <div className="mt-3 text-xs tabular-nums text-zinc-400">{r.date} 开赛</div>
-              </Link>
-            ))}
+                  </div>
+                </Link>
+              )
+            })}
           </div>
-        </section>
-
-        {standings.data && standings.data.length > 0 && (
-          <section>
-            <div className="mb-4 flex items-end justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-400">车手积分榜 Top 5</h2>
-              <Link to="/standings" className="text-xs uppercase tracking-[0.2em] text-f1-red hover:text-white">
-                完整积分榜 →
-              </Link>
-            </div>
-            <table className="w-full text-sm">
-              <thead className="border-b border-white/10 text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-                <tr>
-                  <th className="py-3 pr-4 text-left font-medium">名次</th>
-                  <th className="py-3 pr-4 text-left font-medium">车手</th>
-                  <th className="py-3 pr-4 text-left font-medium">车队</th>
-                  <th className="py-3 text-right font-medium">积分</th>
-                </tr>
-              </thead>
-              <tbody>
-                {standings.data.slice(0, 5).map((d) => (
-                  <tr key={d.driverId} className="border-b border-white/5 last:border-0">
-                    <td className="py-3 pr-4 tabular-nums text-zinc-400">{d.position}</td>
-                    <td className="py-3 pr-4">
-                      <Link to={`/drivers/${d.driverId}`} className="hover:text-f1-red">
-                        {zhDriverName(d.driverId, d.name)}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-4 text-zinc-500">{zhTeam(d.team)}</td>
-                    <td className="py-3 text-right font-medium tabular-nums">{d.points}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        )}
-      </div>
+        </div>
+      </section>
     </div>
   )
 }
+
+export default Home

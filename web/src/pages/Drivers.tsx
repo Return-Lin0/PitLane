@@ -25,7 +25,7 @@ export function Drivers() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">车手</h1>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => setSelected(Number(e.target.value))}
         >
@@ -44,7 +44,7 @@ export function Drivers() {
       {drivers.data && drivers.data.length > 0 && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead className="border-b border-zinc-200">
+            <thead className="border-b border-line">
               <tr>
                 <th className="th">名次</th>
                 <th className="th">车手</th>
@@ -56,7 +56,7 @@ export function Drivers() {
             </thead>
             <tbody>
               {drivers.data.map((d) => (
-                <tr key={d.id} className="border-b border-zinc-100 last:border-0">
+                <tr key={d.id} className="border-b border-line last:border-0">
                   <td className="td">{d.position || '—'}</td>
                   <td className="td font-medium">
                     <div className="flex items-center gap-2">
@@ -67,8 +67,8 @@ export function Drivers() {
                     </div>
                   </td>
                   <td className="td">{d.number ?? '—'}</td>
-                  <td className="td text-zinc-500">{zhNationality(d.nationality)}</td>
-                  <td className="td text-zinc-500">
+                  <td className="td text-muted">{zhNationality(d.nationality)}</td>
+                  <td className="td text-muted">
                     {d.teamId ? (
                       <Link to={`/teams/${d.teamId}`} className="hover:text-f1-red">
                         {zhTeam(d.team)}

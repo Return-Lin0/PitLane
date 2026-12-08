@@ -33,11 +33,11 @@ export function RaceDetail() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-xs text-zinc-500">
+        <div className="text-xs text-muted">
           {data.season} 赛季 · 第 {data.round} 站
         </div>
         <h1 className="mt-1 text-2xl font-bold">{zhRaceName(data.name)}</h1>
-        <p className="mt-1 text-sm text-zinc-600">
+        <p className="mt-1 text-sm text-muted">
           {zhCircuit(data.circuit.name)} · {data.circuit.locality}, {zhCountry(data.circuit.country)}
         </p>
         <div className="mt-2">
@@ -47,7 +47,7 @@ export function RaceDetail() {
 
       <section className="card overflow-x-auto p-0">
         <table className="w-full">
-          <thead className="border-b border-zinc-200">
+          <thead className="border-b border-line">
             <tr>
               <th className="th">节次</th>
               {tz && <th className="th">赛道当地时间</th>}
@@ -60,7 +60,7 @@ export function RaceDetail() {
             {(data.sessions ?? []).map((s) => (
               <tr
                 key={s.kind}
-                className={`border-b border-zinc-100 last:border-0 ${
+                className={`border-b border-line last:border-0 ${
                   nextSession?.kind === s.kind ? 'bg-red-50/50' : ''
                 }`}
               >
@@ -68,11 +68,11 @@ export function RaceDetail() {
                 {tz && (
                   <td className="td">
                     {formatInZone(s.startsAt, tz)}
-                    <span className="ml-1 text-xs text-zinc-400">{zoneAbbr(tz, s.startsAt)}</span>
+                    <span className="ml-1 text-xs text-muted">{zoneAbbr(tz, s.startsAt)}</span>
                   </td>
                 )}
                 <td className="td">{formatLocal(s.startsAt)}</td>
-                <td className="td text-zinc-500">
+                <td className="td text-muted">
                   {s.status === 'finished' ? '—' : <Countdown target={s.startsAt} />}
                 </td>
                 <td className="td">
@@ -82,7 +82,7 @@ export function RaceDetail() {
             ))}
             {(data.sessions ?? []).length === 0 && (
               <tr>
-                <td className="td text-zinc-400" colSpan={tz ? 5 : 4}>
+                <td className="td text-muted" colSpan={tz ? 5 : 4}>
                   暂无节次时间数据
                 </td>
               </tr>
@@ -100,14 +100,14 @@ export function RaceDetail() {
                 <div className="flex items-center gap-2">
                   <Headshot id={p.driverId} name={zhDriverName(p.driverId, p.name)} size={36} />
                   <div>
-                    <div className="text-xs text-zinc-500">P{p.position}</div>
+                    <div className="text-xs text-muted">P{p.position}</div>
                     <Link
                       to={`/drivers/${p.driverId}`}
                       className="block font-medium hover:text-f1-red"
                     >
                       {zhDriverName(p.driverId, p.name)}
                     </Link>
-                    <div className="text-sm text-zinc-500">{zhTeam(p.team)}</div>
+                    <div className="text-sm text-muted">{zhTeam(p.team)}</div>
                   </div>
                 </div>
               </div>
@@ -123,8 +123,8 @@ export function RaceDetail() {
             to={`/results?year=${data.season}&round=${data.round}&session=${k}`}
             className={
               i === 0
-                ? 'rounded-lg bg-f1-dark px-4 py-2 text-white'
-                : 'rounded-lg border border-zinc-300 px-4 py-2'
+                ? 'rounded-lg bg-white/10 px-4 py-2 text-ink'
+                : 'rounded-lg border border-line px-4 py-2'
             }
           >
             {SESSION_LABEL[k]}成绩

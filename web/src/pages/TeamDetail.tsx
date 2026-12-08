@@ -29,15 +29,15 @@ export function TeamDetail() {
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-zinc-500">国籍</dt>
+            <dt className="text-muted">国籍</dt>
             <dd className="font-medium">{zhNationality(t.nationality)}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">当前积分</dt>
+            <dt className="text-muted">当前积分</dt>
             <dd className="font-medium">{t.points}</dd>
           </div>
           <div>
-            <dt className="text-zinc-500">当前名次</dt>
+            <dt className="text-muted">当前名次</dt>
             <dd className="font-medium">{t.position > 0 ? t.position : '—'}</dd>
           </div>
         </dl>

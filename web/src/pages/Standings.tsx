@@ -36,7 +36,7 @@ export function Standings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">积分榜</h1>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => setSelected(Number(e.target.value))}
         >
@@ -57,7 +57,7 @@ export function Standings() {
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-lg px-4 py-1.5 text-sm ${
-              tab === t.key ? 'bg-f1-dark text-white' : 'border border-zinc-300 bg-white'
+              tab === t.key ? 'bg-white/10 text-ink' : 'border border-line bg-surface'
             }`}
           >
             {t.label}
@@ -72,7 +72,7 @@ export function Standings() {
       {rows.data && rows.data.length > 0 && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead className="border-b border-zinc-200">
+            <thead className="border-b border-line">
               <tr>
                 <th className="th">名次</th>
                 <th className="th">{tab === 'drivers' ? '车手' : '车队'}</th>
@@ -84,18 +84,18 @@ export function Standings() {
             <tbody>
               {tab === 'drivers'
                 ? (drivers.data ?? []).map((d) => (
-                    <tr key={d.driverId} className="border-b border-zinc-100 last:border-0">
+                    <tr key={d.driverId} className="border-b border-line last:border-0">
                       <td className="td">{d.position}</td>
                       <td className="td font-medium">
                         <Link to={`/drivers/${d.driverId}`} className="hover:text-f1-red">
                           {zhDriverName(d.driverId, d.name)}
                         </Link>
                       </td>
-                      <td className="td text-zinc-500">{zhTeam(d.team)}</td>
+                      <td className="td text-muted">{zhTeam(d.team)}</td>
                       <td className="td">{d.wins}</td>
                       <td className="td">
                         <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded bg-zinc-100">
+                          <div className="h-2 flex-1 rounded bg-white/10">
                             <div
                               className="h-2 rounded bg-f1-red"
                               style={{ width: `${(d.points / maxPoints) * 100}%` }}
@@ -107,7 +107,7 @@ export function Standings() {
                     </tr>
                   ))
                 : (constructors.data ?? []).map((c) => (
-                    <tr key={c.teamId} className="border-b border-zinc-100 last:border-0">
+                    <tr key={c.teamId} className="border-b border-line last:border-0">
                       <td className="td">{c.position}</td>
                       <td className="td font-medium">
                         <Link to={`/teams/${c.teamId}`} className="hover:text-f1-red">
@@ -117,7 +117,7 @@ export function Standings() {
                       <td className="td">{c.wins}</td>
                       <td className="td">
                         <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded bg-zinc-100">
+                          <div className="h-2 flex-1 rounded bg-white/10">
                             <div
                               className="h-2 rounded bg-f1-red"
                               style={{ width: `${(c.points / maxPoints) * 100}%` }}

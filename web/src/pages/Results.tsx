@@ -98,7 +98,7 @@ export function Results() {
 
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => update({ year: e.target.value, round: null, session: 'race' })}
         >
@@ -110,7 +110,7 @@ export function Results() {
         </select>
 
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={round}
           onChange={(e) => update({ round: e.target.value, session: 'race' })}
         >
@@ -128,8 +128,8 @@ export function Results() {
               onClick={() => update({ session: s.key })}
               className={`rounded-lg px-3 py-1.5 text-sm ${
                 session === s.key
-                  ? 'bg-f1-dark text-white'
-                  : 'border border-zinc-300 bg-white text-zinc-700'
+                  ? 'bg-white/10 text-ink'
+                  : 'border border-line bg-surface text-muted'
               }`}
             >
               {s.label}
@@ -139,7 +139,7 @@ export function Results() {
       </div>
 
       {race && (
-        <div className="text-sm text-zinc-500">
+        <div className="text-sm text-muted">
           {race.season} 赛季 · 第 {race.round} 站 · {zhCircuit(race.circuit.name)}
         </div>
       )}
@@ -151,7 +151,7 @@ export function Results() {
       {results.data && results.data.length > 0 && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead className="border-b border-zinc-200">
+            <thead className="border-b border-line">
               <tr>
                 <th className="th">名次</th>
                 <th className="th">车手</th>
@@ -166,7 +166,7 @@ export function Results() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.driverId} className="border-b border-zinc-100 last:border-0">
+                <tr key={r.driverId} className="border-b border-line last:border-0">
                   <td className="td">{r.position ?? '—'}</td>
                   <td className="td">
                     <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export function Results() {
                       {r.fastestLap && <span className="text-xs text-purple-600">FL</span>}
                     </div>
                   </td>
-                  <td className="td text-zinc-500">
+                  <td className="td text-muted">
                     <div className="flex items-center gap-2">
                       <TeamBadge id={r.constructorId} name={zhTeam(r.team)} size={20} />
                       <span>{zhTeam(r.team)}</span>
