@@ -148,7 +148,7 @@ tools/   （2D 改造后已删除）
 |---|---|
 | 服务 | PostgreSQL 5432、API 8080、前端 5173 均在运行（`start.ps1` / `stop.ps1`） |
 | 数据库 | 2026 赛季：23 站、115 节、2373 条成绩；积分榜 325/66 |
-| 未提交改动 | 2D 重构 + Paddock 首页（约 20 个文件，含 3 个 3D 文件删除、2 个新增） |
+| 提交状态 | 2D 重构 + Paddock 首页已提交 `45325d0`（26 个文件，含 3 个 3D 文件删除、2 个新增），已推送 `origin/main` |
 | 文档 | `docs/PRD.md`、`docs/frontend-2d-redesign-prompt.md`、`docs/home-paddock-prompt.md`、本文档 |
 
 **运行方式**
@@ -192,3 +192,14 @@ cd api; go run ./cmd/sync -season 2026 -openf1
 
 2. 若改动影响「当前状态」「遗留清单」，同步更新第 8、9 节。
 3. 提交/推送状态也写入记录（是否已 commit、commit hash）。
+
+---
+
+### 2026-12-08 · 提交 2D 重构与 Paddock 首页
+
+- 目标：把阶段六/七成果提交并推送到远端
+- 改动文件：26 个（2D TrackMap2D 新增、3D 三件删除、Home/Layout/index.css 重写、全站深色、3 份文档）
+- 验证：`npm run typecheck`、`npm run build` 通过；1440/768/375 截图与 CDP 控制台检查通过；内页路由不受影响
+- 提交：`45325d0` feat(web): 2D track maps, dark theme and paddock home，已推送 `origin/main`
+- 备注：本机 git 推送改用 `http.sslBackend=schannel`（Watt Toolkit 本地代理证书配置已失效）
+
