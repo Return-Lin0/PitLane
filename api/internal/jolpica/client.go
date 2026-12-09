@@ -129,6 +129,8 @@ type RaceWithResults struct {
 	Results []Result `json:"Results"`
 	// SprintResults 是冲刺赛成绩的字段名（正赛成绩为 Results）。
 	SprintResults []Result `json:"SprintResults"`
+	// QualifyingResults 是排位赛成绩字段（/qualifying 端点返回）。
+	QualifyingResults []Result `json:"QualifyingResults"`
 }
 
 type DriverStanding struct {
@@ -342,11 +344,19 @@ func (c *Client) Results(ctx context.Context, season, round int, kind string) ([
 		}
 		var got int
 		for _, race := range r.MRData.RaceTable.Races {
-			items := race.Results
-			if len(items) == 0 {
+			var items []Result
+			switch kind {
+			case "qualifying":
+				items = race.QualifyingResults
+			case "sprint":
 				items = race.SprintResults
-			} else if len(race.SprintResults) > 0 {
-				items = append(items, race.SprintResults...)
+			default:
+				items = race.Results
+				if len(items) == 0 {
+					items = race.SprintResults
+				} else if len(race.SprintResults) > 0 {
+					items = append(items, race.SprintResults...)
+				}
 			}
 			all = append(all, items...)
 			got += len(items)
