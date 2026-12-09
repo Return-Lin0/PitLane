@@ -369,6 +369,34 @@ func (p *Postgres) Constructor(ctx context.Context, id string) (model.Constructo
 	return c, nil
 }
 
+// CircuitHistory 返回赛道历届分站记录，按赛季倒序。
+func (p *Postgres) CircuitHistory(ctx context.Context, circuitID string) ([]model.CircuitHistoryEntry, error) {
+	const q = `
+SELECT season, round, race_name, race_date::text,
+       COALESCE(winner_driver_id,''), COALESCE(winner_name,''),
+       COALESCE(winner_constructor_id,''), COALESCE(winner_team,''),
+       COALESCE(pole_name,''), COALESCE(fastest_lap_name,'')
+FROM race_history
+WHERE circuit_id = $1
+ORDER BY season DESC, round DESC`
+	rows, err := p.pool.Query(ctx, q, circuitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.CircuitHistoryEntry{}
+	for rows.Next() {
+		var e model.CircuitHistoryEntry
+		if err := rows.Scan(&e.Season, &e.Round, &e.Name, &e.Date,
+			&e.WinnerDriverID, &e.WinnerName, &e.WinnerTeamID, &e.WinnerTeam,
+			&e.PoleName, &e.FastestLapName); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
 // LastSyncAt 返回 sync_log 中最近一次成功同步的完成时间。
 func (p *Postgres) LastSyncAt(ctx context.Context) (time.Time, bool, error) {
 	const q = `SELECT MAX(finished_at) FROM sync_log

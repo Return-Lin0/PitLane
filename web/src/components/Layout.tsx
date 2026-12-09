@@ -7,6 +7,7 @@ import { relativeFromNow } from '../lib/format'
 const nav = [
   { to: '/', label: '首页', end: true },
   { to: '/races', label: '赛历' },
+  { to: '/circuits', label: '赛道' },
   { to: '/results', label: '赛果' },
   { to: '/standings', label: '积分榜' },
   { to: '/drivers', label: '车手' },

@@ -106,6 +106,20 @@ export interface Constructor {
   position: number
 }
 
+/** 赛道历届分站冠军（race_history 一行） */
+export interface CircuitHistoryEntry {
+  season: number
+  round: number
+  name: string
+  date: string
+  winnerDriverId?: string
+  winnerName: string
+  winnerTeam?: string
+  winnerTeamId?: string
+  poleName?: string
+  fastestLapName?: string
+}
+
 export const SESSION_LABEL: Record<SessionKind, string> = {
   fp1: '一练',
   fp2: '二练',

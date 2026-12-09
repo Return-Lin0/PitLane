@@ -216,6 +216,17 @@ func (h *Handler) Constructor(w http.ResponseWriter, r *http.Request) {
 	writeData(w, v)
 }
 
+// CircuitHistory 返回赛道历届分站冠军；未知 id 也返回空数组（200），前端统一处理。
+func (h *Handler) CircuitHistory(w http.ResponseWriter, r *http.Request) {
+	v, err := h.store.CircuitHistory(r.Context(), r.PathValue("id"))
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	setCache(w, 3600)
+	writeData(w, v)
+}
+
 func (h *Handler) pathYearRound(w http.ResponseWriter, r *http.Request) (int, int, bool) {
 	year, err := strconv.Atoi(r.PathValue("year"))
 	if err != nil {

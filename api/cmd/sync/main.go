@@ -44,6 +44,8 @@ func run() error {
 		dsn     = flag.String("database-url", os.Getenv("DATABASE_URL"), "PostgreSQL 连接串，默认读 DATABASE_URL")
 		of1     = flag.Bool("openf1", false, "同时用 OpenF1 补全练习赛、排位赛、冲刺排位赛成绩")
 		of1URL  = flag.String("openf1-url", "", "OpenF1 API 基地址，默认 https://api.openf1.org/v1")
+		history = flag.Bool("history", false, "拉取历届分站冠军（配合 -from，默认 2000 年）")
+		from    = flag.Int("from", 2000, "历届冠军起始年份（配合 -history）")
 	)
 	flag.Parse()
 
@@ -93,6 +95,32 @@ func run() error {
 		}
 		ing = in
 		defer ing.Close()
+	}
+
+	// 历届分站冠军（race_history），与赛季同步互不干扰。
+	if *history {
+		if *dryRun || ing == nil {
+			return fmt.Errorf("-history 需要数据库连接，不能与 -dry-run 同时使用")
+		}
+		// 历史数据请求量大，放慢节流，避免触发 Jolpica 的分钟级限流。
+		api.Throttle = 1200 * time.Millisecond
+		logID, err := ing.InsertSyncLog(ctx, time.Now().Year(), "jolpica-history")
+		if err != nil {
+			return fmt.Errorf("写入 sync_log 失败: %w", err)
+		}
+		rows, syncErr := ing.SyncHistory(ctx, api, *from, logf)
+		errMsg := ""
+		if syncErr != nil {
+			errMsg = syncErr.Error()
+		}
+		if finishErr := ing.FinishSyncLog(ctx, logID, rows, errMsg); finishErr != nil && syncErr == nil {
+			return fmt.Errorf("更新 sync_log 失败: %w", finishErr)
+		}
+		if syncErr != nil {
+			return syncErr
+		}
+		fmt.Printf("[history] 写入 %d 条历届冠军（%d 年起）\n", rows, *from)
+		return nil
 	}
 
 	for _, y := range years {

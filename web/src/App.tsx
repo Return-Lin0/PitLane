@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { NotFound } from './components/Feedback'
+import { CircuitDetail } from './pages/CircuitDetail'
+import { Circuits } from './pages/Circuits'
 import { DriverDetail } from './pages/DriverDetail'
 import { Drivers } from './pages/Drivers'
 import { Home } from './pages/Home'
@@ -18,6 +20,8 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="races" element={<Races />} />
         <Route path="races/:year/:round" element={<RaceDetail />} />
+        <Route path="circuits" element={<Circuits />} />
+        <Route path="circuits/:id" element={<CircuitDetail />} />
         <Route path="results" element={<Results />} />
         <Route path="standings" element={<Standings />} />
         <Route path="drivers" element={<Drivers />} />

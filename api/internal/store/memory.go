@@ -161,6 +161,11 @@ func (m *Memory) Constructor(_ context.Context, id string) (model.Constructor, e
 }
 
 // LastSyncAt：demo 模式没有真实同步记录，返回当前时间。
+// CircuitHistory：demo 模式没有历史数据，返回空切片。
+func (m *Memory) CircuitHistory(context.Context, string) ([]model.CircuitHistoryEntry, error) {
+	return []model.CircuitHistoryEntry{}, nil
+}
+
 func (m *Memory) LastSyncAt(context.Context) (time.Time, bool, error) {
 	return time.Now().UTC(), true, nil
 }

@@ -147,7 +147,7 @@ tools/   （2D 改造后已删除）
 | 项 | 状态 |
 |---|---|
 | 服务 | PostgreSQL 5432、API 8080、前端 5173 均在运行（`start.ps1` / `stop.ps1`） |
-| 数据库 | 2026 赛季：23 站、115 节、2373 条成绩；积分榜 325/66 |
+| 数据库 | 2026 赛季：23 站、115 节、2373 条成绩；积分榜 325/66；`race_history` 370 条（2000–2019） |
 | 提交状态 | 2D 重构 + Paddock 首页已提交 `45325d0`（26 个文件，含 3 个 3D 文件删除、2 个新增），已推送 `origin/main` |
 | 文档 | `docs/PRD.md`、`docs/frontend-2d-redesign-prompt.md`、`docs/home-paddock-prompt.md`、本文档 |
 
@@ -168,6 +168,7 @@ cd api; go run ./cmd/sync -season 2026 -openf1
 
 | 优先级 | 事项 | 说明 |
 |---|---|---|
+| 高 | 2020–2026 历届冠军未入库 | 阶段八第二轮进行中；Jolpica 限流，恢复后执行 `go run ./cmd/sync -history -from 2019`（节流 1.2s）补齐 |
 | 中 | 多赛季支持 | 数据库仅同步 2026；2024/2025 为占位，切赛季为空 |
 | 中 | 赛道静态数据 | CORNERS、单圈纪录、长度部分缺失（不编造，显示 —） |
 | 中 | 分段圈速 | Q1/Q2/Q3 明细、练习赛单圈最快圈未接入 |
@@ -195,6 +196,35 @@ cd api; go run ./cmd/sync -season 2026 -openf1
 
 ---
 
+### 2026-12-09 · 阶段八第二轮：赛道历届冠军（进行中）
+
+- **目标**：`/circuits/:id` 接入「历届分站冠军」（2000–2026），替换占位「历史数据第二轮接入，敬请期待」。
+- **改动文件**：
+  - `api/migrations/0005_race_history.sql`：新增宽表 `race_history`（circuit_id/season/round/race_name/race_date/winner_driver_id/winner_name/winner_constructor_id/winner_team/pole_name/fastest_lap_name，主键 `circuit_id+season+round`，索引 `circuit_id+season desc`）
+  - `api/internal/model/model.go`：新增 `CircuitHistoryEntry`
+  - `api/internal/store/store.go`：接口新增 `CircuitHistory`
+  - `api/internal/store/postgres.go`：按赛道查历史、赛季倒序
+  - `api/internal/store/memory.go`：返回空切片
+  - `api/internal/httpapi/handlers.go`：`GET /api/v1/circuits/{id}/history`（未知 id 返回空数组 200，前端好处理）
+  - `api/internal/httpapi/router.go`：注册路由
+  - `api/internal/ingest/history.go`：新增 `SyncHistory`——Races 取赛历 → 正赛 results 取冠军 → qualifying 取杆位 → `FastestLap.Rank=1` 取最快圈；单站失败记录并跳过；`ON CONFLICT` 幂等；缺失字段留空
+  - `api/cmd/sync/main.go`：新增 `-history`、`-from`（默认 2000）；history 分支节流 1.2s；`sync_log` 记 `jolpica-history`
+  - `web/src/lib/types.ts`：新增 `CircuitHistoryEntry`
+  - `web/src/lib/api.ts`：新增 `circuitHistory(id)`
+  - `web/src/pages/CircuitDetail.tsx`：右栏显示最近 3 届 + 底部全宽 6 列表格（桌面）/卡片（窄屏）；冠军显示中文名（有映射时）+ 英文小字；杆位/最快圈缺失显示 `—`；空态与错误重试
+- **验证**：
+  - 迁移已执行，`\d race_history` 结构正确
+  - `go build ./...`、`go vet ./...`、`npm run typecheck` 通过
+  - 2026 现有 `races`/`results` 未改动
+  - `GET /api/v1/circuits/silverstone/history` 返回 200
+  - `go run ./cmd/sync -history -from 2000`：写入 370 条（2000–2019）；2000–2018 完整，杆位/最快圈填充率 100%
+- **遗留**：
+  - 2020–2026 未入库：Jolpica 触发分钟级限流（429，短暂 403），已把 history 节流调到 1.2s，恢复后执行 `go run ./cmd/sync -history -from 2019` 补齐（需联网 + 完整权限审批）
+  - 前端 1440/375 截图、抽样核对（2000/2010/2026）、`go test ./...`、`npm run build` 未做
+  - 未 commit
+
+---
+
 ### 2026-12-08 · 提交 2D 重构与 Paddock 首页
 
 - 目标：把阶段六/七成果提交并推送到远端
@@ -202,4 +232,21 @@ cd api; go run ./cmd/sync -season 2026 -openf1
 - 验证：`npm run typecheck`、`npm run build` 通过；1440/768/375 截图与 CDP 控制台检查通过；内页路由不受影响
 - 提交：`45325d0` feat(web): 2D track maps, dark theme and paddock home，已推送 `origin/main`
 - 备注：本机 git 推送改用 `http.sslBackend=schannel`（Watt Toolkit 本地代理证书配置已失效）
+
+---
+
+### 2026-12-08 · 阶段八（第一轮）：赛道档案 2026
+
+- 目标：按 `docs/circuits-prompt.md` 落地赛道档案第一轮（2026 赛季先行，历届冠军留第二轮）
+- 改动文件：
+  - 新增 `web/src/pages/Circuits.tsx`、`web/src/pages/CircuitDetail.tsx`
+  - 修改 `web/src/App.tsx`（/circuits、/circuits/:id 两条路由）、`web/src/components/Layout.tsx`（导航新增"赛道"）
+  - 修改 `web/src/components/home/TrackMap2D.tsx`：移除依赖 rAF 的描边入场动画（无 rAF 环境下主白线不显示），主路径改为纯色 stroke + strokeOpacity；Sector 三色 / DRS / 起点线采样保留
+  - 新增 `docs/circuits-prompt.md`（阶段八开发指令）
+- 验证：
+  - `npm run typecheck`、`npm run build` 通过
+  - 1440：/circuits 23 条赛道 3 列、/circuits/shanghai Sector 三色 + 起点线、clean 模式白线完整
+  - 375：列表/详情均为单列（headless 最小窗口宽度导致截图右侧裁切，真机需复验）
+- 遗留：历届冠军（第二轮，需 Jolpica 2025 及更早数据）；赛道 path 为 80 点折线，大图有轻微折角；未提交
+
 

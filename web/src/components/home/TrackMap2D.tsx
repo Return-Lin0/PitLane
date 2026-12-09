@@ -53,10 +53,6 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
   const [sectorLines, setSectorLines] = useState<string[]>([])
   const [drsLines, setDrsLines] = useState<DtlLine[]>([])
   const [startMark, setStartMark] = useState<(Vec & { angle: number }) | null>(null)
-  const [arrows, setArrows] = useState<(Vec & { angle: number })[]>([])
-  const [length, setLength] = useState(0)
-  const [dash, setDash] = useState(0)
-  const [reduced, setReduced] = useState(false)
 
   useEffect(() => {
     const el = pathRef.current
@@ -66,11 +62,8 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
       setSectorLines([])
       setDrsLines([])
       setStartMark(null)
-      setArrows([])
-      setLength(0)
       return
     }
-    setLength(total)
     setSectorLines(
       SECTOR_CUTS.slice(0, 3).map((cut, i) =>
         pointsAttr(sampleRange(el, cut * total, SECTOR_CUTS[i + 1] * total, 60)),
@@ -89,22 +82,6 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
     const at = (((startAt % 1) + 1) % 1) * total
     const p = el.getPointAtLength(at)
     setStartMark({ x: p.x, y: p.y, angle: tangentDeg(el, at) })
-    setArrows(
-      [0.15, 0.33, 0.51, 0.69, 0.87].map((t) => {
-        const tAt = t * total
-        const point = el.getPointAtLength(tAt)
-        return { x: point.x, y: point.y, angle: tangentDeg(el, tAt) }
-      }),
-    )
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduced(media.matches)
-    if (!media.matches) {
-      setDash(total)
-      const raf = requestAnimationFrame(() => setDash(0))
-      return () => cancelAnimationFrame(raf)
-    }
-    setDash(0)
-    return undefined
   }, [path, startAt, circuitId])
 
   return (
@@ -118,7 +95,8 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
       <path
         d={path}
         fill="none"
-        stroke="rgba(255,255,255,0.06)"
+        stroke="#ffffff"
+        strokeOpacity={0.05}
         strokeWidth={20}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -127,13 +105,11 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
         ref={pathRef}
         d={path}
         fill="none"
-        stroke="rgba(236,236,238,0.72)"
+        stroke="#ececee"
+        strokeOpacity={0.8}
         strokeWidth={5}
         strokeLinejoin="round"
         strokeLinecap="round"
-        strokeDasharray={reduced ? undefined : length || undefined}
-        strokeDashoffset={reduced ? undefined : dash}
-        style={reduced ? undefined : { transition: 'stroke-dashoffset 900ms ease-out' }}
       />
 
       {sectorLines.map((points, i) => (
@@ -145,7 +121,7 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
           strokeWidth={5}
           strokeLinecap="round"
           strokeLinejoin="round"
-          opacity={mode === 'sector' ? 0.92 : 0}
+          opacity={mode === 'sector' ? 0.94 : 0}
           style={{ transition: 'opacity 250ms ease-out' }}
         />
       ))}
@@ -170,16 +146,6 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
             strokeWidth={2}
             transform={`rotate(${line.tick.angle + 90} ${line.tick.x} ${line.tick.y})`}
           />
-        </g>
-      ))}
-
-      {arrows.map((arrow, i) => (
-        <g
-          key={`arrow-${i}`}
-          transform={`translate(${arrow.x.toFixed(1)} ${arrow.y.toFixed(1)}) rotate(${arrow.angle.toFixed(1)})`}
-          opacity={mode === 'clean' ? 0.9 : 0.75}
-        >
-          <path d="M 9 0 L -4 -6 L -1.5 0 L -4 6 Z" fill="rgba(255,255,255,0.78)" />
         </g>
       ))}
 

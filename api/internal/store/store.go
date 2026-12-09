@@ -20,6 +20,8 @@ type Store interface {
 	Driver(ctx context.Context, id string) (model.Driver, error)
 	Constructors(ctx context.Context, year int) ([]model.Constructor, error)
 	Constructor(ctx context.Context, id string) (model.Constructor, error)
+	// CircuitHistory 返回赛道历届分站记录，按赛季倒序；没有记录时返回空切片。
+	CircuitHistory(ctx context.Context, circuitID string) ([]model.CircuitHistoryEntry, error)
 	// LastSyncAt 返回最近一次成功同步的完成时间；ok=false 表示还没有同步记录。
 	LastSyncAt(ctx context.Context) (at time.Time, ok bool, err error)
 }

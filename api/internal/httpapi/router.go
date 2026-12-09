@@ -31,6 +31,7 @@ func NewRouter(st store.Store, opts Options) http.Handler {
 	mux.HandleFunc("GET /api/v1/drivers/{id}", h.Driver)
 	mux.HandleFunc("GET /api/v1/constructors", h.Constructors)
 	mux.HandleFunc("GET /api/v1/constructors/{id}", h.Constructor)
+	mux.HandleFunc("GET /api/v1/circuits/{id}/history", h.CircuitHistory)
 
 	return withRecover(opts.Logger,
 		withLogging(opts.Logger,

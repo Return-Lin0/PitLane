@@ -37,4 +37,6 @@ export const api = {
   constructors: (year: number) =>
     get<import('./types').Constructor[]>(`/constructors?season=${year}`),
   constructor: (id: string) => get<import('./types').Constructor>(`/constructors/${id}`),
+  circuitHistory: (id: string) =>
+    get<import('./types').CircuitHistoryEntry[]>(`/circuits/${id}/history`),
 }

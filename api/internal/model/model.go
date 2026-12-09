@@ -100,3 +100,17 @@ type Constructor struct {
 	Points      float64 `json:"points"`
 	Position    int     `json:"position"`
 }
+
+// CircuitHistoryEntry 是赛道历届分站冠军记录（宽表 race_history 的一行）。
+type CircuitHistoryEntry struct {
+	Season         int    `json:"season"`
+	Round          int    `json:"round"`
+	Name           string `json:"name"`
+	Date           string `json:"date"`
+	WinnerDriverID string `json:"winnerDriverId,omitempty"`
+	WinnerName     string `json:"winnerName"`
+	WinnerTeam     string `json:"winnerTeam,omitempty"`
+	WinnerTeamID   string `json:"winnerTeamId,omitempty"`
+	PoleName       string `json:"poleName,omitempty"`
+	FastestLapName string `json:"fastestLapName,omitempty"`
+}
