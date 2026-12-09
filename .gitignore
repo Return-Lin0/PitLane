@@ -7,11 +7,6 @@ web/dist/
 api/bin/
 *.exe
 
-# 本地 Go/npm 缓存（沙箱内构建时使用）
-.gocache/
-.gopath/
-.gomodcache/
-
 # 环境变量
 .env
 .env.local
@@ -22,9 +17,9 @@ api/bin/
 .idea/
 .DS_Store
 
-# 本地测试临时文件（截图、无头浏览器 profile、esbuild 临时目录）
+# 本地临时文件
 .tmp/
 web/tsconfig.tsbuildinfo
 
-# 每日同步日志
+# 日志
 logs/
