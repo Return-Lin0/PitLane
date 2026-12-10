@@ -137,6 +137,7 @@ const TEAM_NAMES: Record<string, string> = {
   Williams: '威廉姆斯',
   'Haas F1 Team': '哈斯',
   'RB F1 Team': 'Racing Bulls',
+  Sauber: '索伯',
   Audi: '奥迪',
   'Cadillac F1 Team': '凯迪拉克',
 }
@@ -157,6 +158,7 @@ const DRIVER_NAMES: Record<string, string> = {
   bortoleto: '加布里埃尔·博尔托莱托',
   bottas: '瓦尔特里·博塔斯',
   colapinto: '弗兰科·科拉平托',
+  doohan: '杰克·杜汉',
   colton_herta: '科尔顿·赫塔',
   dino_beganovic: '迪诺·贝加诺维奇',
   freddie_slater: '弗雷迪·斯莱特',

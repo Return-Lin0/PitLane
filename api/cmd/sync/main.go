@@ -45,7 +45,8 @@ func run() error {
 		of1     = flag.Bool("openf1", false, "同时用 OpenF1 补全练习赛、排位赛、冲刺排位赛成绩")
 		of1URL  = flag.String("openf1-url", "", "OpenF1 API 基地址，默认 https://api.openf1.org/v1")
 		history = flag.Bool("history", false, "拉取历届分站冠军（配合 -from，默认 2000 年）")
-		from    = flag.Int("from", 2000, "历届冠军起始年份（配合 -history）")
+		qualifying = flag.Bool("qualifying", false, "只拉取 Jolpica 排位赛成绩并写入（补 2025 等赛季）")
+	from    = flag.Int("from", 2000, "历届冠军起始年份（配合 -history）")
 	)
 	flag.Parse()
 
@@ -67,6 +68,22 @@ func run() error {
 	}
 
 	api := jolpica.New(*baseURL)
+	if *qualifying {
+		if *season == 0 {
+			return fmt.Errorf("-qualifying 需要指定 -season")
+		}
+		ing, err := ingest.New(ctx, *dsn)
+		if err != nil {
+			return err
+		}
+		defer ing.Close()
+		st, err := ing.SyncQualifying(ctx, api, *season)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("[%d] 排位写入：%d 条\n", *season, st.Results)
+		return nil
+	}
 
 	var ofClient *openf1.Client
 	if *of1 {

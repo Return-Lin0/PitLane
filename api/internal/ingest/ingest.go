@@ -140,8 +140,8 @@ func (in *Ingester) Write(ctx context.Context, ds *Dataset) (Stats, error) {
 		circuits[r.Circuit.CircuitID] = true
 		c := r.Circuit
 		if _, err := tx.Exec(ctx, `
-INSERT INTO circuits (id, name, locality, country, lat, lng, url)
-VALUES ($1,$2,$3,$4,$5,$6,$7)
+INSERT INTO circuits (id, name, locality, country, lat, lng, url, timezone)
+VALUES ($1,$2,$3,$4,$5,$6,$7,'')
 ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, locality=EXCLUDED.locality,
   country=EXCLUDED.country, lat=EXCLUDED.lat, lng=EXCLUDED.lng, url=EXCLUDED.url`,
 			c.CircuitID, c.CircuitName, c.Location.Locality, c.Location.Country,
@@ -407,7 +407,7 @@ func upsertRace(ctx context.Context, tx pgx.Tx, season, round int, r jolpica.Rac
 	var id int
 	err := tx.QueryRow(ctx, `
 INSERT INTO races (season, round, name, circuit_id, date, time, url)
-VALUES ($1,$2,$3,$4,$5,$6,$7)
+VALUES ($1,$2,$3,$4,$5,$6,$7,'')
 ON CONFLICT (season, round) DO UPDATE SET name=EXCLUDED.name, circuit_id=EXCLUDED.circuit_id,
   date=EXCLUDED.date, time=EXCLUDED.time, url=EXCLUDED.url
 RETURNING id`,
@@ -456,7 +456,18 @@ func writeResults(ctx context.Context, tx pgx.Tx, raceID int, sessionKind string
 				}
 			}
 		}
-		if _, err := tx.Exec(ctx, `
+				if bestLapMS == nil && sessionKind == "qualifying" {
+			for _, q := range []string{r.Q3, r.Q2, r.Q1} {
+				if q == "" {
+					continue
+				}
+				if ms, err := jolpica.ParseLapTime(q); err == nil {
+					bestLapMS = &ms
+					break
+				}
+			}
+		}
+if _, err := tx.Exec(ctx, `
 INSERT INTO results (race_id, session_kind, driver_id, constructor_id, position, grid, laps, status, points, fastest_lap, time_ms, best_lap_ms)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 ON CONFLICT (race_id, session_kind, driver_id) DO UPDATE SET
@@ -465,7 +476,7 @@ ON CONFLICT (race_id, session_kind, driver_id) DO UPDATE SET
   fastest_lap=EXCLUDED.fastest_lap, time_ms=EXCLUDED.time_ms, best_lap_ms=EXCLUDED.best_lap_ms`,
 			raceID, sessionKind, r.Driver.DriverID, nullableString(r.Constructor.ConstructorID),
 			jolpica.Atoi(r.Position), jolpica.Atoi(r.Grid), jolpica.Atoi(r.Laps),
-			nullableString(r.Status), jolpica.Atof(r.Points), fastest, timeMS, bestLapMS); err != nil {
+			r.Status, jolpica.Atof(r.Points), fastest, timeMS, bestLapMS); err != nil {
 			return n, fmt.Errorf("写入成绩 %s: %w", r.Driver.DriverID, err)
 		}
 		n++

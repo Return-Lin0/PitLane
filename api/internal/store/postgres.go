@@ -51,7 +51,7 @@ func (p *Postgres) Races(ctx context.Context, year int) ([]model.Race, error) {
 	const q = `
 SELECT r.season, r.round, r.name, r.date::text,
        COALESCE(r.time::text, ''),
-       c.id, c.name, c.locality, c.country, c.timezone, c.lat, c.lng, c.url, c.length_km, c.corners,
+       c.id, c.name, c.locality, c.country, coalesce(c.timezone, '') as timezone, c.lat, c.lng, c.url, c.length_km, c.corners,
        (SELECT MIN(s.starts_at) FROM sessions s WHERE s.race_id = r.id),
        (SELECT MAX(s.starts_at) FROM sessions s WHERE s.race_id = r.id)
 FROM races r
@@ -133,7 +133,7 @@ func raceStatus(now time.Time, first, last *time.Time) string {
 func (p *Postgres) Race(ctx context.Context, year, round int) (model.Race, error) {
 	const q = `
 SELECT r.season, r.round, r.name, r.date::text, COALESCE(r.time::text, ''),
-       c.id, c.name, c.locality, c.country, c.timezone, c.lat, c.lng, c.url, c.length_km, c.corners
+       c.id, c.name, c.locality, c.country, coalesce(c.timezone, '') as timezone, c.lat, c.lng, c.url, c.length_km, c.corners
 FROM races r
 JOIN circuits c ON c.id = r.circuit_id
 WHERE r.season = $1 AND r.round = $2`
@@ -212,7 +212,7 @@ ORDER BY res.position`
 func (p *Postgres) Results(ctx context.Context, year, round int, session string) ([]model.Result, error) {
 	const q = `
 SELECT res.position, d.id, d.first_name || ' ' || d.last_name, c.id, c.name,
-       res.grid, res.laps, res.status, res.points, res.fastest_lap, res.time_ms, res.best_lap_ms
+       res.grid, res.laps, coalesce(res.status, '') as status, res.points, res.fastest_lap, res.time_ms, res.best_lap_ms
 FROM results res
 JOIN races r ON r.id = res.race_id
 JOIN drivers d ON d.id = res.driver_id

@@ -122,6 +122,9 @@ type Result struct {
 	Status       string      `json:"status"`
 	Time         *LapTime    `json:"Time"`
 	FastestLap   *FastestLap `json:"FastestLap"`
+	Q1           string      `json:"Q1,omitempty"`
+	Q2           string      `json:"Q2,omitempty"`
+	Q3           string      `json:"Q3,omitempty"`
 }
 
 type RaceWithResults struct {
