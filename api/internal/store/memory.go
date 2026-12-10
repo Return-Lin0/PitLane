@@ -160,6 +160,10 @@ func (m *Memory) Constructor(_ context.Context, id string) (model.Constructor, e
 	return model.Constructor{}, ErrNotFound
 }
 
+// SeasonRaceCount 返回 demo 数据里该赛季的分站数。
+func (m *Memory) SeasonRaceCount(_ context.Context, season int) (int, error) {
+	return len(m.races[season]), nil
+}
 // LastSyncAt：demo 模式没有真实同步记录，返回当前时间。
 // CircuitHistory：demo 模式没有历史数据，返回空切片。
 func (m *Memory) CircuitHistory(context.Context, string) ([]model.CircuitHistoryEntry, error) {

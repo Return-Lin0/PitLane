@@ -398,6 +398,12 @@ ORDER BY season DESC, round DESC`
 }
 
 // LastSyncAt 返回 sync_log 中最近一次成功同步的完成时间。
+// SeasonRaceCount 返回某赛季已入库的分站数。
+func (p *Postgres) SeasonRaceCount(ctx context.Context, season int) (int, error) {
+	var n int
+	err := p.pool.QueryRow(ctx, "SELECT count(*) FROM races WHERE season = $1", season).Scan(&n)
+	return n, err
+}
 func (p *Postgres) LastSyncAt(ctx context.Context) (time.Time, bool, error) {
 	const q = `SELECT MAX(finished_at) FROM sync_log
 	           WHERE finished_at IS NOT NULL AND (error IS NULL OR error = '')`

@@ -186,6 +186,15 @@ const DRIVER_NAMES: Record<string, string> = {
   sainz: '卡洛斯·塞恩斯',
   stroll: '兰斯·斯特罗尔',
   tsunoda: '角田裕毅',
+  ricciardo: '丹尼尔·里卡多',
+  kevin_magnussen: '凯文·马格努森',
+  zhou: '周冠宇',
+  sargeant: '洛根·萨金特',
+  vettel: '塞巴斯蒂安·维特尔',
+  latifi: '尼古拉斯·拉蒂菲',
+  mick_schumacher: '米克·舒马赫',
+  de_vries: '尼克·德弗里斯',
+  vandoorne: '斯托菲尔·范多恩',
 }
 
 export function zhDriverName(id: string, fallback: string): string {

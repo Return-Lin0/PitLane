@@ -77,6 +77,16 @@ func run() error {
 			return err
 		}
 		defer ing.Close()
+		n, err := ing.SeasonRaceCount(ctx, *season)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			fmt.Printf("[%d] 赛季尚未导入赛历，先执行主体同步\n", *season)
+			if err := runSeason(ctx, ing, api, nil, *season); err != nil {
+				return err
+			}
+		}
 		st, err := ing.SyncQualifying(ctx, api, *season)
 		if err != nil {
 			return err

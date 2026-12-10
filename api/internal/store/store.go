@@ -22,6 +22,9 @@ type Store interface {
 	Constructor(ctx context.Context, id string) (model.Constructor, error)
 	// CircuitHistory 返回赛道历届分站记录，按赛季倒序；没有记录时返回空切片。
 	CircuitHistory(ctx context.Context, circuitID string) ([]model.CircuitHistoryEntry, error)
+	// SeasonRaceCount 返回某赛季已入库的分站数，用于判断是否已导入赛历。
+	SeasonRaceCount(ctx context.Context, season int) (int, error)
+
 	// LastSyncAt 返回最近一次成功同步的完成时间；ok=false 表示还没有同步记录。
 	LastSyncAt(ctx context.Context) (at time.Time, ok bool, err error)
 }

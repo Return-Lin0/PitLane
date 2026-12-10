@@ -407,7 +407,7 @@ func upsertRace(ctx context.Context, tx pgx.Tx, season, round int, r jolpica.Rac
 	var id int
 	err := tx.QueryRow(ctx, `
 INSERT INTO races (season, round, name, circuit_id, date, time, url)
-VALUES ($1,$2,$3,$4,$5,$6,$7,'')
+VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT (season, round) DO UPDATE SET name=EXCLUDED.name, circuit_id=EXCLUDED.circuit_id,
   date=EXCLUDED.date, time=EXCLUDED.time, url=EXCLUDED.url
 RETURNING id`,
@@ -456,7 +456,7 @@ func writeResults(ctx context.Context, tx pgx.Tx, raceID int, sessionKind string
 				}
 			}
 		}
-				if bestLapMS == nil && sessionKind == "qualifying" {
+		if bestLapMS == nil && sessionKind == "qualifying" {
 			for _, q := range []string{r.Q3, r.Q2, r.Q1} {
 				if q == "" {
 					continue
@@ -467,7 +467,7 @@ func writeResults(ctx context.Context, tx pgx.Tx, raceID int, sessionKind string
 				}
 			}
 		}
-if _, err := tx.Exec(ctx, `
+		if _, err := tx.Exec(ctx, `
 INSERT INTO results (race_id, session_kind, driver_id, constructor_id, position, grid, laps, status, points, fastest_lap, time_ms, best_lap_ms)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 ON CONFLICT (race_id, session_kind, driver_id) DO UPDATE SET
@@ -515,4 +515,11 @@ func orZero(p *int) int {
 		return 0
 	}
 	return *p
+}
+
+// SeasonRaceCount 返回某赛季已入库的分站数，用于 -qualifying 前判断赛历是否已导入。
+func (i *Ingester) SeasonRaceCount(ctx context.Context, season int) (int, error) {
+	var n int
+	err := i.pool.QueryRow(ctx, `SELECT count(*) FROM races WHERE season = $1`, season).Scan(&n)
+	return n, err
 }
