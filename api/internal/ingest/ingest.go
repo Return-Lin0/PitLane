@@ -467,16 +467,31 @@ func writeResults(ctx context.Context, tx pgx.Tx, raceID int, sessionKind string
 				}
 			}
 		}
+		var q1MS, q2MS, q3MS *int64
+		if sessionKind == "qualifying" {
+			for _, pair := range []struct {
+				raw string
+				dst **int64
+			}{{r.Q1, &q1MS}, {r.Q2, &q2MS}, {r.Q3, &q3MS}} {
+				if pair.raw == "" {
+					continue
+				}
+				if ms, err := jolpica.ParseLapTime(pair.raw); err == nil {
+					*pair.dst = &ms
+				}
+			}
+		}
 		if _, err := tx.Exec(ctx, `
-INSERT INTO results (race_id, session_kind, driver_id, constructor_id, position, grid, laps, status, points, fastest_lap, time_ms, best_lap_ms)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+INSERT INTO results (race_id, session_kind, driver_id, constructor_id, position, grid, laps, status, points, fastest_lap, time_ms, best_lap_ms, q1_ms, q2_ms, q3_ms)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 ON CONFLICT (race_id, session_kind, driver_id) DO UPDATE SET
   constructor_id=EXCLUDED.constructor_id, position=EXCLUDED.position, grid=EXCLUDED.grid,
   laps=EXCLUDED.laps, status=EXCLUDED.status, points=EXCLUDED.points,
-  fastest_lap=EXCLUDED.fastest_lap, time_ms=EXCLUDED.time_ms, best_lap_ms=EXCLUDED.best_lap_ms`,
+  fastest_lap=EXCLUDED.fastest_lap, time_ms=EXCLUDED.time_ms, best_lap_ms=EXCLUDED.best_lap_ms,
+  q1_ms=EXCLUDED.q1_ms, q2_ms=EXCLUDED.q2_ms, q3_ms=EXCLUDED.q3_ms`,
 			raceID, sessionKind, r.Driver.DriverID, nullableString(r.Constructor.ConstructorID),
 			jolpica.Atoi(r.Position), jolpica.Atoi(r.Grid), jolpica.Atoi(r.Laps),
-			r.Status, jolpica.Atof(r.Points), fastest, timeMS, bestLapMS); err != nil {
+			r.Status, jolpica.Atof(r.Points), fastest, timeMS, bestLapMS, q1MS, q2MS, q3MS); err != nil {
 			return n, fmt.Errorf("写入成绩 %s: %w", r.Driver.DriverID, err)
 		}
 		n++

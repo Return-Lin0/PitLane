@@ -212,7 +212,8 @@ ORDER BY res.position`
 func (p *Postgres) Results(ctx context.Context, year, round int, session string) ([]model.Result, error) {
 	const q = `
 SELECT res.position, d.id, d.first_name || ' ' || d.last_name, c.id, c.name,
-       res.grid, res.laps, coalesce(res.status, '') as status, res.points, res.fastest_lap, res.time_ms, res.best_lap_ms
+       res.grid, res.laps, coalesce(res.status, '') as status, res.points, res.fastest_lap, res.time_ms, res.best_lap_ms,
+       res.q1_ms, res.q2_ms, res.q3_ms
 FROM results res
 JOIN races r ON r.id = res.race_id
 JOIN drivers d ON d.id = res.driver_id
@@ -228,7 +229,8 @@ ORDER BY res.position NULLS LAST`
 	for rows.Next() {
 		var r model.Result
 		if err := rows.Scan(&r.Position, &r.DriverID, &r.DriverName, &r.ConstructorID, &r.Team,
-			&r.Grid, &r.Laps, &r.Status, &r.Points, &r.FastestLap, &r.TimeMS, &r.BestLapMS); err != nil {
+			&r.Grid, &r.Laps, &r.Status, &r.Points, &r.FastestLap, &r.TimeMS, &r.BestLapMS,
+			&r.Q1MS, &r.Q2MS, &r.Q3MS); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

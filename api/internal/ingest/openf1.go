@@ -25,8 +25,8 @@ var ofKind = map[string]string{
 	"Race":              "race",
 }
 
-// pullKinds 是 OpenF1 需要拉取成绩的节次（正赛/冲刺由 Jolpica 提供）。
-var pullKinds = []string{"Practice 1", "Practice 2", "Practice 3", "Qualifying", "Sprint Qualifying"}
+// pullKinds 是 OpenF1 需要拉取成绩的节次（正赛/冲刺/排位由 Jolpica 提供，分段圈速只有 Jolpica 有）。
+var pullKinds = []string{"Practice 1", "Practice 2", "Practice 3", "Sprint Qualifying"}
 
 // OFSession 是某站某一节的 OpenF1 成绩。
 type OFSession struct {
@@ -176,7 +176,7 @@ func (in *Ingester) WriteOpenF1(ctx context.Context, ds *OpenF1Dataset) (int, er
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	numbers, err := driverNumberIndex(ctx, tx)
+	numbers, err := driverNumberIndex(ctx, tx, ds.Season)
 	if err != nil {
 		return 0, err
 	}
@@ -231,15 +231,18 @@ type driverRef struct {
 	ConstructorID string
 }
 
-// driverNumberIndex 返回 车号 → 车手信息（车队取最近一轮积分榜）。
-func driverNumberIndex(ctx context.Context, tx pgx.Tx) (map[int]driverRef, error) {
+// driverNumberIndex 返回 车号 → 车手信息（车队取该赛季最近一轮积分榜）。
+// 只索引该赛季实际出过赛的车手，避免老车手号码（如 5、6 号）覆盖现役车手。
+func driverNumberIndex(ctx context.Context, tx pgx.Tx, season int) (map[int]driverRef, error) {
 	rows, err := tx.Query(ctx, `
 SELECT d.number, d.id,
        COALESCE((SELECT constructor_id FROM driver_standings ds
-                 WHERE ds.driver_id = d.id
-                 ORDER BY ds.season DESC, ds.round DESC LIMIT 1), '')
+                 WHERE ds.driver_id = d.id AND ds.season = $1
+                 ORDER BY ds.round DESC LIMIT 1), '')
 FROM drivers d
-WHERE d.number IS NOT NULL`)
+WHERE d.number IS NOT NULL
+  AND EXISTS (SELECT 1 FROM results re JOIN races ra ON ra.id = re.race_id
+              WHERE re.driver_id = d.id AND ra.season = $1)`, season)
 	if err != nil {
 		return nil, err
 	}

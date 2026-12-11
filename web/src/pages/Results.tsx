@@ -67,6 +67,7 @@ export function Results() {
   const requested = params.get('session') ?? 'race'
   const session = sessions.some((s) => s.key === requested) ? requested : (sessions[0]?.key ?? 'race')
   const isRace = session === 'race' || session === 'sprint'
+  const isQualifying = session === 'qualifying'
 
   const results = useQuery({
     queryKey: ['results', year, round, session],
@@ -150,7 +151,7 @@ export function Results() {
 
       {results.data && results.data.length > 0 && (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full">
+          <table className={isQualifying ? 'w-full min-w-[720px]' : 'w-full min-w-[560px]'}>
             <thead className="border-b border-line">
               <tr>
                 <th className="th">名次</th>
@@ -159,6 +160,9 @@ export function Results() {
                 {isRace && <th className="th">发车</th>}
                 <th className="th">圈数</th>
                 <th className="th">圈速</th>
+                {isQualifying && <th className="th">Q1</th>}
+                {isQualifying && <th className="th">Q2</th>}
+                {isQualifying && <th className="th">Q3</th>}
                 {isRace && <th className="th">时间 / 差距</th>}
                 <th className="th">状态</th>
                 {isRace && <th className="th text-right">积分</th>}
@@ -188,6 +192,15 @@ export function Results() {
                   {isRace && <td className="td">{r.grid ?? '—'}</td>}
                   <td className="td">{r.laps ?? '—'}</td>
                   <td className="td tabular-nums">{formatLap(r.bestLapMs ?? r.timeMs)}</td>
+                  {isQualifying && (
+                    <td className="td tabular-nums text-muted">{formatLap(r.q1Ms)}</td>
+                  )}
+                  {isQualifying && (
+                    <td className="td tabular-nums text-muted">{formatLap(r.q2Ms)}</td>
+                  )}
+                  {isQualifying && (
+                    <td className="td tabular-nums text-muted">{formatLap(r.q3Ms)}</td>
+                  )}
                   {isRace && (
                     <td className="td tabular-nums">{raceTime(r, winner)}</td>
                   )}

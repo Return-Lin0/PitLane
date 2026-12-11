@@ -90,6 +90,11 @@ export function RaceDetail() {
           </tbody>
         </table>
       </section>
+      {data.season <= 2022 && (data.sessions ?? []).every((s) => s.kind === 'race') && (
+        <p className="mt-3 text-xs text-muted">
+          该赛季（{data.season}）的练习赛/排位节次数据源未覆盖，仅显示正赛时间。
+        </p>
+      )}
 
       {(data.podium ?? []).length > 0 && (
         <section>

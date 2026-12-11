@@ -59,6 +59,9 @@ export interface Result {
   fastestLap: boolean
   timeMs?: number
   bestLapMs?: number
+  q1Ms?: number
+  q2Ms?: number
+  q3Ms?: number
 }
 
 export interface DriverStanding {

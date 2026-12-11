@@ -54,6 +54,9 @@ type Result struct {
 	FastestLap    bool    `json:"fastestLap"`
 	TimeMS        *int64  `json:"timeMs,omitempty"`
 	BestLapMS     *int64  `json:"bestLapMs,omitempty"`
+	Q1MS          *int64  `json:"q1Ms,omitempty"`
+	Q2MS          *int64  `json:"q2Ms,omitempty"`
+	Q3MS          *int64  `json:"q3Ms,omitempty"`
 }
 
 type DriverStanding struct {
