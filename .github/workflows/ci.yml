@@ -28,9 +28,6 @@ jobs:
   web:
     name: web · tsc + vite build
     runs-on: ubuntu-latest
-    env:
-      TMP: ${{ runner.temp }}
-      TEMP: ${{ runner.temp }}
     defaults:
       run:
         working-directory: web
