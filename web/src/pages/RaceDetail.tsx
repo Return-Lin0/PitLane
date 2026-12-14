@@ -46,10 +46,10 @@ export function RaceDetail() {
       </div>
 
       <section className="card overflow-x-auto p-0">
-        <table className="w-full">
+        <table className="w-full whitespace-nowrap">
           <thead className="border-b border-line">
             <tr>
-              <th className="th">节次</th>
+              <th className="th sticky left-0 z-20 bg-surface">节次</th>
               {tz && <th className="th">赛道当地时间</th>}
               <th className="th">我的时间</th>
               <th className="th">倒计时</th>
@@ -64,7 +64,9 @@ export function RaceDetail() {
                   nextSession?.kind === s.kind ? 'bg-red-50/50' : ''
                 }`}
               >
-                <td className="td font-medium">{SESSION_LABEL[s.kind] ?? s.kind}</td>
+                <td className="td sticky left-0 z-10 bg-surface font-medium">
+                  {SESSION_LABEL[s.kind] ?? s.kind}
+                </td>
                 {tz && (
                   <td className="td">
                     {formatInZone(s.startsAt, tz)}
@@ -128,8 +130,8 @@ export function RaceDetail() {
             to={`/results?year=${data.season}&round=${data.round}&session=${k}`}
             className={
               i === 0
-                ? 'rounded-lg bg-white/10 px-4 py-2 text-ink'
-                : 'rounded-lg border border-line px-4 py-2'
+                ? 'inline-flex min-h-11 items-center rounded-lg bg-white/10 px-4 py-2 text-ink'
+                : 'inline-flex min-h-11 items-center rounded-lg border border-line px-4 py-2'
             }
           >
             {SESSION_LABEL[k]}成绩

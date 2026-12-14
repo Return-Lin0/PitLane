@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { Headshot } from '../components/Identity'
+import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
 import { zhDriverName, zhNationality, zhTeam } from '../lib/format'
 
@@ -25,9 +26,14 @@ export function DriverDetail() {
       <div className="card">
         <div className="flex items-center gap-4">
           <Headshot id={d.id} name={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)} size={96} />
-          <div className="flex items-baseline gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-2xl font-bold">{zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}</h1>
             {d.code && <span className="text-sm text-muted">{d.code}</span>}
+            <StarButton
+              kind="drivers"
+              id={d.id}
+              label={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
+            />
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

@@ -50,7 +50,7 @@ export function Layout() {
         }
       >
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-1 px-5 py-3 sm:px-10">
-          <NavLink to="/" className="text-lg font-semibold tracking-tight">
+          <NavLink to="/" className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight">
             <span className="text-f1-red">F1</span> 中文数据站
           </NavLink>
           <nav className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -60,7 +60,7 @@ export function Layout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `relative py-1 transition ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`
+                  `relative inline-flex min-h-11 items-center transition ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`
                 }
               >
                 {({ isActive }) => (

@@ -3,13 +3,17 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { TeamBadge } from '../components/Identity'
+import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
+import { useFollow } from '../lib/follow'
 import { zhNationality, zhTeam } from '../lib/format'
 
 export function Teams() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
   const [selected, setSelected] = useState<number | null>(null)
+  const [onlyFollowed, setOnlyFollowed] = useState(false)
   const year = selected ?? seasons.data?.[0]
+  const follow = useFollow('teams')
 
   const teams = useQuery({
     queryKey: ['constructors', year],
@@ -20,48 +24,78 @@ export function Teams() {
   if (seasons.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
+  const list = teams.data ?? []
+  const sorted = [...list].sort(
+    (a, b) => Number(follow.isFollowed(b.id)) - Number(follow.isFollowed(a.id)),
+  )
+  const visible = onlyFollowed ? list.filter((t) => follow.isFollowed(t.id)) : sorted
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">车队</h1>
-        <select
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
-          value={year ?? ''}
-          onChange={(e) => setSelected(Number(e.target.value))}
-        >
-          {(seasons.data ?? []).map((y) => (
-            <option key={y} value={y}>
-              {y} 赛季
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={onlyFollowed}
+            onClick={() => setOnlyFollowed((v) => !v)}
+            className={`min-h-11 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              onlyFollowed
+                ? 'bg-white/10 text-ink'
+                : 'border border-line bg-surface text-muted hover:text-ink'
+            }`}
+          >
+            仅看关注
+          </button>
+          <select
+            className="min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+            value={year ?? ''}
+            onChange={(e) => setSelected(Number(e.target.value))}
+          >
+            {(seasons.data ?? []).map((y) => (
+              <option key={y} value={y}>
+                {y} 赛季
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {teams.isLoading && <Loading />}
       {teams.error && <ErrorBox error={teams.error} onRetry={() => teams.refetch()} />}
-      {teams.data && teams.data.length === 0 && <Empty text="该赛季暂无车队数据" />}
+      {teams.data && list.length === 0 && <Empty text="该赛季暂无车队数据" />}
+      {teams.data && list.length > 0 && visible.length === 0 && (
+        <Empty text="还没有关注的车队，点击星标即可关注" />
+      )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(teams.data ?? []).map((t) => (
-          <Link
-            key={t.id}
-            to={`/teams/${t.id}`}
-            className="card flex items-center justify-between transition hover:border-f1-red/60"
-          >
-            <div className="flex items-center gap-3">
-              <TeamBadge id={t.id} name={zhTeam(t.name)} size={40} />
-              <div>
-                <div className="font-medium">{zhTeam(t.name)}</div>
-                <div className="text-sm text-muted">{zhNationality(t.nationality)}</div>
-              </div>
+      {visible.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {visible.map((t) => (
+            <div
+              key={t.id}
+              className="card flex items-center gap-2 transition hover:border-f1-red/60"
+            >
+              <Link
+                to={`/teams/${t.id}`}
+                className="flex min-w-0 flex-1 items-center justify-between gap-3"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <TeamBadge id={t.id} name={zhTeam(t.name)} size={40} />
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{zhTeam(t.name)}</div>
+                    <div className="text-sm text-muted">{zhNationality(t.nationality)}</div>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right text-sm">
+                  <div className="font-medium">{t.points} 分</div>
+                  {t.position > 0 && <div className="text-muted">第 {t.position} 名</div>}
+                </div>
+              </Link>
+              <StarButton kind="teams" id={t.id} label={zhTeam(t.name)} />
             </div>
-            <div className="text-right text-sm">
-              <div className="font-medium">{t.points} 分</div>
-              {t.position > 0 && <div className="text-muted">第 {t.position} 名</div>}
-            </div>
-          </Link>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

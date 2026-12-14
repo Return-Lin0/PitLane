@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { TeamBadge } from '../components/Identity'
+import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
 import { zhNationality, zhTeam } from '../lib/format'
 
@@ -25,7 +26,10 @@ export function TeamDetail() {
       <div className="card">
         <div className="flex items-center gap-4">
           <TeamBadge id={t.id} name={zhTeam(t.name)} size={64} />
-          <h1 className="text-2xl font-bold">{zhTeam(t.name)}</h1>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{zhTeam(t.name)}</h1>
+            <StarButton kind="teams" id={t.id} label={zhTeam(t.name)} />
+          </div>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <div>

@@ -99,7 +99,7 @@ export function Results() {
 
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+          className="min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={year ?? ''}
           onChange={(e) => update({ year: e.target.value, round: null, session: 'race' })}
         >
@@ -111,7 +111,7 @@ export function Results() {
         </select>
 
         <select
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+          className="min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
           value={round}
           onChange={(e) => update({ round: e.target.value, session: 'race' })}
         >
@@ -127,7 +127,7 @@ export function Results() {
             <button
               key={s.key}
               onClick={() => update({ session: s.key })}
-              className={`rounded-lg px-3 py-1.5 text-sm ${
+              className={`min-h-11 rounded-lg px-3 py-1.5 text-sm ${
                 session === s.key
                   ? 'bg-white/10 text-ink'
                   : 'border border-line bg-surface text-muted'
@@ -151,10 +151,10 @@ export function Results() {
 
       {results.data && results.data.length > 0 && (
         <div className="card overflow-x-auto p-0">
-          <table className={isQualifying ? 'w-full min-w-[720px]' : 'w-full min-w-[560px]'}>
+          <table className={`w-full whitespace-nowrap ${isQualifying ? 'min-w-[720px]' : 'min-w-[560px]'}`}>
             <thead className="border-b border-line">
               <tr>
-                <th className="th">名次</th>
+                <th className="th sticky left-0 z-20 bg-surface">名次</th>
                 <th className="th">车手</th>
                 <th className="th">车队</th>
                 {isRace && <th className="th">发车</th>}
@@ -171,7 +171,7 @@ export function Results() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.driverId} className="border-b border-line last:border-0">
-                  <td className="td">{r.position ?? '—'}</td>
+                  <td className="td sticky left-0 z-10 bg-surface">{r.position ?? '—'}</td>
                   <td className="td">
                     <div className="flex items-center gap-2">
                       <Headshot
