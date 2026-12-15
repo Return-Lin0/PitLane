@@ -61,6 +61,7 @@ export function Home() {
     enabled: typeof year === 'number',
   })
   const list = races.data ?? []
+  const seasonComplete = list.length > 0 && list.every((r) => r.status === 'finished')
 
   const pick = useMemo(() => pickNearestRace(list, now), [list, now])
   const race = pick?.race ?? null
@@ -150,7 +151,7 @@ export function Home() {
         <div className="min-w-0">
           <p className="kicker">
             <span className="mr-2 inline-block h-1.5 w-1.5 align-middle bg-f1-red" />
-            NEXT RACE · ROUND {race ? pad(race.round) : '—'}/{totalCount ? pad(totalCount) : '—'}
+            {seasonComplete ? 'SEASON COMPLETE' : 'NEXT RACE'} · ROUND {race ? pad(race.round) : '—'}/{totalCount ? pad(totalCount) : '—'}
           </p>
           <h1 className="hero-title mt-4">{race ? zhRaceName(race.name) : '暂无赛历'}</h1>
           {race && (

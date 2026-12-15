@@ -44,7 +44,7 @@ export function Ticker() {
 
   if (list.length > 0) {
     const next = list.find((r) => r.status !== 'finished') ?? pickNearestRace(list)?.race ?? null
-    if (next) {
+    if (next && next.status !== 'finished') {
       const session = next.sessions?.find((s) => s.kind === 'race')
       const tz = next.circuit.timezone
       let when = `${formatLocalDay(next.date + 'T00:00:00Z')} ${zoneAbbr(localTimeZone)}`
@@ -66,7 +66,11 @@ export function Ticker() {
         text: `${zhRaceName(last.name)} · 冠军 ${winner ? zhDriverName(winner.driverId, winner.name) : '—'}`,
       })
     }
-    items.push({ key: 'progress', label: '赛季', text: `${finished.length}/${list.length} 站` })
+    items.push({
+      key: 'progress',
+      label: '赛季',
+      text: `${finished.length}/${list.length} 站${finished.length === list.length ? ' · 已结束' : ''}`,
+    })
   }
 
   const dLeader = drivers.data?.[0]
