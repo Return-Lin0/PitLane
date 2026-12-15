@@ -25,7 +25,7 @@ export function StarButton({
         e.stopPropagation()
         toggle(id)
       }}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] transition-colors ${
         followed ? 'text-f1-red' : 'text-muted hover:text-f1-red'
       }`}
     >

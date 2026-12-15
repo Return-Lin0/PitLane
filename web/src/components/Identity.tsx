@@ -16,7 +16,7 @@ export function Headshot({ id, name, size = 28, className = '' }: IdentityProps)
   if (!src || failed) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-200 font-semibold text-muted ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/10 font-semibold text-muted ring-1 ring-white/10 ${className}`}
         style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
         title={name}
       >
@@ -34,7 +34,7 @@ export function Headshot({ id, name, size = 28, className = '' }: IdentityProps)
       height={size}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-full bg-zinc-800 object-cover object-top ring-1 ring-white/10 ${className}`}
+      className={`shrink-0 rounded-full bg-panel2 object-cover object-top ring-1 ring-white/10 ${className}`}
       style={{ width: size, height: size }}
     />
   )
@@ -49,7 +49,7 @@ export function TeamBadge({ id, name, size = 28, className = '' }: IdentityProps
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-md bg-f1-dark ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[2px] bg-panel2 ring-1 ring-white/10 ${className}`}
       style={{ width: size, height: size }}
       title={name}
     >

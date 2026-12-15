@@ -19,11 +19,19 @@ export function Races() {
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">赛历</h1>
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="kicker">SEASON · 赛季</div>
+          <h1 className="page-title mt-2">赛历</h1>
+          <p className="sub mt-2">
+            {year ? `${year} 赛季` : '—'}
+            {races.data ? ` · 共 ${races.data.length} 站` : ''}
+          </p>
+        </div>
         <select
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+          className="select"
+          aria-label="选择赛季"
           value={year ?? ''}
           onChange={(e) => setSelected(Number(e.target.value))}
         >
@@ -35,17 +43,21 @@ export function Races() {
         </select>
       </div>
 
-      {races.isLoading && <Loading />}
-      {races.error && <ErrorBox error={races.error} onRetry={() => races.refetch()} />}
+      <div className="mt-8">
+        {races.isLoading && <Loading />}
+        {races.error && <ErrorBox error={races.error} onRetry={() => races.refetch()} />}
 
-      {races.data && races.data.length === 0 && (
-        <div className="card text-sm text-muted">该赛季暂未导入赛历。</div>
-      )}
+        {races.data && races.data.length === 0 && (
+          <div className="empty">该赛季暂未导入赛历。</div>
+        )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(races.data ?? []).map((r) => (
-          <RaceCard key={r.round} race={r} />
-        ))}
+        {races.data && races.data.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(races.data ?? []).map((r) => (
+              <RaceCard key={r.round} race={r} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

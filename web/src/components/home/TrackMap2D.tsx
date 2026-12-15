@@ -97,57 +97,71 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
         fill="none"
         stroke="#ffffff"
         strokeOpacity={0.05}
-        strokeWidth={20}
+        strokeWidth={14}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
       <path
+        key={`main-${path}`}
         ref={pathRef}
+        className="track-main"
+        pathLength={1}
         d={path}
         fill="none"
-        stroke="#ececee"
-        strokeOpacity={0.8}
-        strokeWidth={5}
+        stroke="#d7dde6"
+        strokeOpacity={0.95}
+        strokeWidth={2.8}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
 
-      {sectorLines.map((points, i) => (
-        <polyline
-          key={`sector-${i}`}
-          points={points}
-          fill="none"
-          stroke={SECTOR_COLORS[i]}
-          strokeWidth={5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={mode === 'sector' ? 0.94 : 0}
-          style={{ transition: 'opacity 250ms ease-out' }}
-        />
-      ))}
-
-      {drsLines.map((line, i) => (
-        <g key={`drs-${i}`} opacity={mode === 'drs' ? 1 : 0} style={{ transition: 'opacity 250ms ease-out' }}>
+      <g
+        key={`sector-${path}`}
+        className={mode === 'sector' ? 'track-fade-sector' : undefined}
+        opacity={mode === 'sector' ? 1 : 0}
+      >
+        {sectorLines.map((points, i) => (
           <polyline
-            points={line.points}
+            key={`sector-${i}`}
+            points={points}
             fill="none"
-            stroke="#22c55e"
-            strokeWidth={9}
+            stroke={SECTOR_COLORS[i]}
+            strokeWidth={3.6}
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity={0.85}
+            opacity={0.94}
           />
-          <line
-            x1={line.tick.x - 6}
-            y1={line.tick.y}
-            x2={line.tick.x + 6}
-            y2={line.tick.y}
-            stroke="#ffffff"
-            strokeWidth={2}
-            transform={`rotate(${line.tick.angle + 90} ${line.tick.x} ${line.tick.y})`}
-          />
-        </g>
-      ))}
+        ))}
+      </g>
+
+      <g
+        key={`drs-${path}`}
+        className={mode === 'drs' ? 'track-fade-drs' : undefined}
+        opacity={mode === 'drs' ? 1 : 0}
+      >
+        {drsLines.map((line, i) => (
+          <g key={`drs-${i}`}>
+            <polyline
+              points={line.points}
+              fill="none"
+              stroke="#22c55e"
+              strokeWidth={8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.85}
+            />
+            <line
+              x1={line.tick.x - 6}
+              y1={line.tick.y}
+              x2={line.tick.x + 6}
+              y2={line.tick.y}
+              stroke="#ffffff"
+              strokeWidth={2}
+              transform={`rotate(${line.tick.angle + 90} ${line.tick.x} ${line.tick.y})`}
+            />
+          </g>
+        ))}
+      </g>
 
       {startMark ? (
         <line
@@ -156,7 +170,7 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
           x2={startMark.x + 14}
           y2={startMark.y}
           stroke="#ffffff"
-          strokeWidth={4}
+          strokeWidth={3.5}
           transform={`rotate(${startMark.angle + 90} ${startMark.x} ${startMark.y})`}
         />
       ) : null}

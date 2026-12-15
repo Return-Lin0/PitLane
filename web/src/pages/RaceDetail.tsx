@@ -31,23 +31,23 @@ export function RaceDetail() {
   const tz = data.circuit.timezone
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <div className="text-xs text-muted">
+        <div className="kicker">
           {data.season} 赛季 · 第 {data.round} 站
         </div>
-        <h1 className="mt-1 text-2xl font-bold">{zhRaceName(data.name)}</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="page-title mt-2">{zhRaceName(data.name)}</h1>
+        <p className="sub mt-2">
           {zhCircuit(data.circuit.name)} · {data.circuit.locality}, {zhCountry(data.circuit.country)}
         </p>
-        <div className="mt-2">
+        <div className="mt-3">
           <StatusBadge status={data.status} />
         </div>
       </div>
 
-      <section className="card overflow-x-auto p-0">
-        <table className="w-full whitespace-nowrap">
-          <thead className="border-b border-line">
+      <section className="table-wrap">
+        <table className="tbl">
+          <thead>
             <tr>
               <th className="th sticky left-0 z-20 bg-surface">节次</th>
               {tz && <th className="th">赛道当地时间</th>}
@@ -58,22 +58,17 @@ export function RaceDetail() {
           </thead>
           <tbody>
             {(data.sessions ?? []).map((s) => (
-              <tr
-                key={s.kind}
-                className={`border-b border-line last:border-0 ${
-                  nextSession?.kind === s.kind ? 'bg-red-50/50' : ''
-                }`}
-              >
+              <tr key={s.kind} className={nextSession?.kind === s.kind ? 'bg-f1-red/10' : undefined}>
                 <td className="td sticky left-0 z-10 bg-surface font-medium">
                   {SESSION_LABEL[s.kind] ?? s.kind}
                 </td>
                 {tz && (
                   <td className="td">
                     {formatInZone(s.startsAt, tz)}
-                    <span className="ml-1 text-xs text-muted">{zoneAbbr(tz, s.startsAt)}</span>
+                    <span className="ml-1 font-mono text-[11px] text-muted">{zoneAbbr(tz, s.startsAt)}</span>
                   </td>
                 )}
-                <td className="td">{formatLocal(s.startsAt)}</td>
+                <td className="td font-mono">{formatLocal(s.startsAt)}</td>
                 <td className="td text-muted">
                   {s.status === 'finished' ? '—' : <Countdown target={s.startsAt} />}
                 </td>
@@ -93,28 +88,28 @@ export function RaceDetail() {
         </table>
       </section>
       {data.season <= 2022 && (data.sessions ?? []).every((s) => s.kind === 'race') && (
-        <p className="mt-3 text-xs text-muted">
+        <p className="-mt-3 text-[12.5px] text-muted">
           该赛季（{data.season}）的练习赛/排位节次数据源未覆盖，仅显示正赛时间。
         </p>
       )}
 
       {(data.podium ?? []).length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">领奖台</h2>
+          <h2 className="section-title mb-3">领奖台</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {(data.podium ?? []).map((p) => (
               <div key={p.position} className="card">
-                <div className="flex items-center gap-2">
-                  <Headshot id={p.driverId} name={zhDriverName(p.driverId, p.name)} size={36} />
-                  <div>
-                    <div className="text-xs text-muted">P{p.position}</div>
+                <div className="flex items-center gap-3">
+                  <Headshot id={p.driverId} name={zhDriverName(p.driverId, p.name)} size={40} />
+                  <div className="min-w-0">
+                    <div className="kicker">P{p.position}</div>
                     <Link
                       to={`/drivers/${p.driverId}`}
-                      className="block font-medium hover:text-f1-red"
+                      className="mt-1 block truncate font-medium transition-colors hover:text-f1-red"
                     >
                       {zhDriverName(p.driverId, p.name)}
                     </Link>
-                    <div className="text-sm text-muted">{zhTeam(p.team)}</div>
+                    <div className="text-[12.5px] text-muted">{zhTeam(p.team)}</div>
                   </div>
                 </div>
               </div>
@@ -123,16 +118,12 @@ export function RaceDetail() {
         </section>
       )}
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <div className="flex flex-wrap gap-2">
         {RESULT_TABS.filter((k) => available.has(k)).map((k, i) => (
           <Link
             key={k}
             to={`/results?year=${data.season}&round=${data.round}&session=${k}`}
-            className={
-              i === 0
-                ? 'inline-flex min-h-11 items-center rounded-lg bg-white/10 px-4 py-2 text-ink'
-                : 'inline-flex min-h-11 items-center rounded-lg border border-line px-4 py-2'
-            }
+            className={i === 0 ? 'btn' : 'btn btn-ghost'}
           >
             {SESSION_LABEL[k]}成绩
           </Link>

@@ -83,7 +83,7 @@ export function CircuitDetail() {
         <p className="kicker">
           Circuit · {year} 赛季 · Round {race.round} / {race.status === 'upcoming' ? '待开赛' : ''}
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{zhCircuit(circuit.name)}</h1>
+        <h1 className="page-title mt-3">{zhCircuit(circuit.name)}</h1>
         <p className="mt-2 text-sm text-muted">
           {circuit.name} · {circuit.locality}, {zhCountry(circuit.country)}
         </p>
@@ -108,7 +108,7 @@ export function CircuitDetail() {
 
       <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-8">
-          <div className="mb-3 flex items-center justify-end gap-5">
+          <div className="tabs mb-3 justify-end">
             {MODES.map((m) => {
               const active = mode === m.key
               return (
@@ -116,9 +116,7 @@ export function CircuitDetail() {
                   key={m.key}
                   type="button"
                   onClick={() => selectMode(m.key)}
-                  className={`border-b pb-1 text-[10px] uppercase tracking-[0.2em] transition-colors ${
-                    active ? 'border-f1-red text-ink' : 'border-transparent text-muted hover:text-ink'
-                  }`}
+                  className={`tab ${active ? 'active' : ''}`}
                 >
                   {m.label}
                 </button>
@@ -138,7 +136,7 @@ export function CircuitDetail() {
 
         <aside className="space-y-8 lg:col-span-4">
           <section className="border-t border-line pt-4">
-            <h2 className="kicker">2026 分站</h2>
+            <h2 className="kicker">{year} 分站</h2>
             <div className="mt-3 flex items-baseline justify-between">
               <p className="text-sm text-ink">{zhCircuit(circuit.name)}</p>
               <span
@@ -216,7 +214,8 @@ export function CircuitDetail() {
           <>
             {/* 桌面：6 列表格 */}
             <div className="mt-4 hidden md:block">
-              <table className="w-full text-sm">
+              <div className="table-wrap">
+              <table className="tbl">
                 <thead>
                   <tr className="border-b border-line text-left text-[10px] uppercase tracking-[0.18em] text-muted">
                     <th className="py-3 pr-4 font-medium">赛季</th>
@@ -260,6 +259,7 @@ export function CircuitDetail() {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* 窄屏：卡片堆叠 */}

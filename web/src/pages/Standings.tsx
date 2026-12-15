@@ -55,51 +55,51 @@ export function Standings() {
   const visibleCount = tab === 'drivers' ? driverVisible.length : teamVisible.length
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">积分榜</h1>
-        <select
-          className="min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
-          value={year ?? ''}
-          onChange={(e) => setSelected(Number(e.target.value))}
-        >
-          {(seasons.data ?? []).map((y) => (
-            <option key={y} value={y}>
-              {y} 赛季
-            </option>
-          ))}
-        </select>
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="kicker">STANDINGS · 积分榜</div>
+          <h1 className="page-title mt-2">积分榜</h1>
+          <p className="sub mt-2">{year ? `${year} 赛季` : '—'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={onlyFollowed}
+            onClick={() => setOnlyFollowed((v) => !v)}
+            className={`chip ${onlyFollowed ? 'on' : ''}`}
+          >
+            仅看关注
+          </button>
+          <select
+            className="select"
+            aria-label="选择赛季"
+            value={year ?? ''}
+            onChange={(e) => setSelected(Number(e.target.value))}
+          >
+            {(seasons.data ?? []).map((y) => (
+              <option key={y} value={y}>
+                {y} 赛季
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
-          {[
-            { key: 'drivers' as const, label: '车手' },
-            { key: 'constructors' as const, label: '车队' },
-          ].map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`min-h-11 rounded-lg px-4 py-1.5 text-sm ${
-                tab === t.key ? 'bg-white/10 text-ink' : 'border border-line bg-surface'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-pressed={onlyFollowed}
-          onClick={() => setOnlyFollowed((v) => !v)}
-          className={`min-h-11 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-            onlyFollowed
-              ? 'bg-white/10 text-ink'
-              : 'border border-line bg-surface text-muted hover:text-ink'
-          }`}
-        >
-          仅看关注
-        </button>
+      <div className="tabs mt-5">
+        {[
+          { key: 'drivers' as const, label: '车手' },
+          { key: 'constructors' as const, label: '车队' },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={`tab ${tab === t.key ? 'active' : ''}`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {rows.isLoading && <Loading />}
@@ -116,22 +116,24 @@ export function Standings() {
       )}
 
       {visibleCount > 0 && (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full whitespace-nowrap">
-            <thead className="border-b border-line">
+        <div className="table-wrap">
+          <table className="tbl min-w-[560px]">
+            <thead>
               <tr>
                 <th className="th sticky left-0 z-20 bg-surface">名次</th>
                 <th className="th">{tab === 'drivers' ? '车手' : '车队'}</th>
                 {tab === 'drivers' && <th className="th">车队</th>}
-                <th className="th">胜场</th>
+                <th className="th text-right">胜场</th>
                 <th className="th w-40">积分</th>
               </tr>
             </thead>
             <tbody>
               {tab === 'drivers'
                 ? driverVisible.map((d) => (
-                    <tr key={d.driverId} className="border-b border-line last:border-0">
-                      <td className="td sticky left-0 z-10 bg-surface">{d.position}</td>
+                    <tr key={d.driverId}>
+                      <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
+                        {d.position}
+                      </td>
                       <td className="td font-medium">
                         <div className="flex items-center gap-1">
                           <StarButton
@@ -145,45 +147,37 @@ export function Standings() {
                         </div>
                       </td>
                       <td className="td text-muted">{zhTeam(d.team)}</td>
-                      <td className="td">{d.wins}</td>
+                      <td className="td text-right font-mono">{d.wins}</td>
                       <td className="td">
                         <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded bg-white/10">
-                            <div
-                              className="h-2 rounded bg-f1-red"
-                              style={{ width: `${(d.points / maxPoints) * 100}%` }}
-                            />
-                          </div>
-                          <span className="w-10 text-right font-medium">{d.points}</span>
+                          <span className="ptb">
+                            <i style={{ width: `${(d.points / maxPoints) * 100}%` }} />
+                          </span>
+                          <span className="w-10 text-right font-mono font-medium">{d.points}</span>
                         </div>
                       </td>
                     </tr>
                   ))
                 : teamVisible.map((c) => (
-                    <tr key={c.teamId} className="border-b border-line last:border-0">
-                      <td className="td sticky left-0 z-10 bg-surface">{c.position}</td>
+                    <tr key={c.teamId}>
+                      <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
+                        {c.position}
+                      </td>
                       <td className="td font-medium">
                         <div className="flex items-center gap-1">
-                          <StarButton
-                            kind="teams"
-                            id={c.teamId}
-                            label={zhTeam(c.name)}
-                          />
+                          <StarButton kind="teams" id={c.teamId} label={zhTeam(c.name)} />
                           <Link to={`/teams/${c.teamId}`} className="hover:text-f1-red">
                             {zhTeam(c.name)}
                           </Link>
                         </div>
                       </td>
-                      <td className="td">{c.wins}</td>
+                      <td className="td text-right font-mono">{c.wins}</td>
                       <td className="td">
                         <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded bg-white/10">
-                            <div
-                              className="h-2 rounded bg-f1-red"
-                              style={{ width: `${(c.points / maxPoints) * 100}%` }}
-                            />
-                          </div>
-                          <span className="w-10 text-right font-medium">{c.points}</span>
+                          <span className="ptb">
+                            <i style={{ width: `${(c.points / maxPoints) * 100}%` }} />
+                          </span>
+                          <span className="w-10 text-right font-mono font-medium">{c.points}</span>
                         </div>
                       </td>
                     </tr>

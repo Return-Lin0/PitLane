@@ -314,6 +314,20 @@ export function formatGap(ms?: number): string {
   return `+${(ms / 1000).toFixed(3)}`
 }
 
+/** 正赛/冲刺「时间 / 差距」列：冠军总耗时，完赛与冠军差距，被套圈 +N 圈 */
+export function formatRaceTime(
+  row: { position: number | null; timeMs?: number; laps?: number },
+  winner?: { timeMs?: number; laps?: number },
+): string {
+  if (!row.timeMs || row.timeMs <= 0) return '—'
+  if (row.position === 1) return formatDuration(row.timeMs)
+  const winnerLaps = winner?.laps ?? 0
+  const laps = row.laps ?? 0
+  if (winnerLaps > 0 && laps > 0 && laps < winnerLaps) return `+${winnerLaps - laps} 圈`
+  if (!winner?.timeMs || row.timeMs < winner.timeMs) return '—'
+  return formatGap(row.timeMs - winner.timeMs)
+}
+
 /** 倒计时文本：2天 05:13:20 */
 export function countdownText(targetISO: string, now = Date.now()): string {
   const diff = new Date(targetISO).getTime() - now

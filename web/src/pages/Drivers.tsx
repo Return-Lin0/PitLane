@@ -32,24 +32,25 @@ export function Drivers() {
   const visible = onlyFollowed ? list.filter((d) => follow.isFollowed(d.id)) : sorted
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">车手</h1>
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="kicker">DRIVERS · 车手</div>
+          <h1 className="page-title mt-2">车手</h1>
+          <p className="sub mt-2">{year ? `${year} 赛季 · ${list.length} 位车手` : '—'}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-pressed={onlyFollowed}
             onClick={() => setOnlyFollowed((v) => !v)}
-            className={`min-h-11 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-              onlyFollowed
-                ? 'bg-white/10 text-ink'
-                : 'border border-line bg-surface text-muted hover:text-ink'
-            }`}
+            className={`chip ${onlyFollowed ? 'on' : ''}`}
           >
             仅看关注
           </button>
           <select
-            className="min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+            className="select"
+            aria-label="选择赛季"
             value={year ?? ''}
             onChange={(e) => setSelected(Number(e.target.value))}
           >
@@ -62,65 +63,69 @@ export function Drivers() {
         </div>
       </div>
 
-      {drivers.isLoading && <Loading />}
-      {drivers.error && <ErrorBox error={drivers.error} onRetry={() => drivers.refetch()} />}
-      {drivers.data && list.length === 0 && <Empty text="该赛季暂无车手数据" />}
-      {drivers.data && list.length > 0 && visible.length === 0 && (
-        <Empty text="还没有关注的车手，点击星标即可关注" />
-      )}
+      <div className="mt-5 space-y-4">
+        {drivers.isLoading && <Loading />}
+        {drivers.error && <ErrorBox error={drivers.error} onRetry={() => drivers.refetch()} />}
+        {drivers.data && list.length === 0 && <Empty text="该赛季暂无车手数据" />}
+        {drivers.data && list.length > 0 && visible.length === 0 && (
+          <Empty text="还没有关注的车手，点击星标即可关注" />
+        )}
 
-      {visible.length > 0 && (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full whitespace-nowrap">
-            <thead className="border-b border-line">
-              <tr>
-                <th className="th sticky left-0 z-20 bg-surface">名次</th>
-                <th className="th">车手</th>
-                <th className="th">号码</th>
-                <th className="th">国籍</th>
-                <th className="th">车队</th>
-                <th className="th text-right">积分</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((d) => (
-                <tr key={d.id} className="border-b border-line last:border-0">
-                  <td className="td sticky left-0 z-10 bg-surface">{d.position || '—'}</td>
-                  <td className="td font-medium">
-                    <div className="flex items-center gap-2">
-                      <Headshot
-                        id={d.id}
-                        name={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
-                        size={32}
-                      />
-                      <StarButton
-                        kind="drivers"
-                        id={d.id}
-                        label={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
-                      />
-                      <Link to={`/drivers/${d.id}`} className="hover:text-f1-red">
-                        {zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
-                      </Link>
-                    </div>
-                  </td>
-                  <td className="td">{d.number ?? '—'}</td>
-                  <td className="td text-muted">{zhNationality(d.nationality)}</td>
-                  <td className="td text-muted">
-                    {d.teamId ? (
-                      <Link to={`/teams/${d.teamId}`} className="hover:text-f1-red">
-                        {zhTeam(d.team)}
-                      </Link>
-                    ) : (
-                      zhTeam(d.team)
-                    )}
-                  </td>
-                  <td className="td text-right">{d.points}</td>
+        {visible.length > 0 && (
+          <div className="table-wrap">
+            <table className="tbl min-w-[560px]">
+              <thead>
+                <tr>
+                  <th className="th sticky left-0 z-20 bg-surface">名次</th>
+                  <th className="th">车手</th>
+                  <th className="th text-right">号码</th>
+                  <th className="th">国籍</th>
+                  <th className="th">车队</th>
+                  <th className="th text-right">积分</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {visible.map((d) => (
+                  <tr key={d.id}>
+                    <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
+                      {d.position || '—'}
+                    </td>
+                    <td className="td font-medium">
+                      <div className="flex items-center gap-2">
+                        <Headshot
+                          id={d.id}
+                          name={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
+                          size={28}
+                        />
+                        <StarButton
+                          kind="drivers"
+                          id={d.id}
+                          label={zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
+                        />
+                        <Link to={`/drivers/${d.id}`} className="hover:text-f1-red">
+                          {zhDriverName(d.id, `${d.firstName} ${d.lastName}`)}
+                        </Link>
+                      </div>
+                    </td>
+                    <td className="td text-right font-mono">{d.number ?? '—'}</td>
+                    <td className="td text-muted">{zhNationality(d.nationality)}</td>
+                    <td className="td text-muted">
+                      {d.teamId ? (
+                        <Link to={`/teams/${d.teamId}`} className="hover:text-f1-red">
+                          {zhTeam(d.team)}
+                        </Link>
+                      ) : (
+                        zhTeam(d.team)
+                      )}
+                    </td>
+                    <td className="td text-right font-mono font-medium">{d.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
