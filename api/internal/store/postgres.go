@@ -338,7 +338,7 @@ func (p *Postgres) Constructors(ctx context.Context, year int) ([]model.Construc
 SELECT c.id, c.name, COALESCE(c.nationality,''), COALESCE(c.url,''),
        COALESCE(cs.points::float8,0), COALESCE(cs.position,0)
 FROM constructors c
-LEFT JOIN constructor_standings cs
+JOIN constructor_standings cs
   ON cs.constructor_id = c.id AND cs.season = $1
   AND cs.round = (SELECT MAX(round) FROM constructor_standings WHERE season=$1)
 ORDER BY COALESCE(cs.position, 999)`
