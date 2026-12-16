@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import { pickNearestRace } from '../lib/nearest'
+import { useNow } from '../lib/useNow'
 import {
   formatInZone,
   formatLocal,
@@ -40,6 +41,17 @@ export function Ticker() {
   })
 
   const list = races.data ?? []
+  const finished = list.filter((r) => r.status === 'finished')
+  const last = finished[finished.length - 1]
+  const podiumWinner = last?.podium?.find((p) => p.position === 1)
+  const lastResults = useQuery({
+    queryKey: ['results', year, last?.round, 'race'],
+    queryFn: () => api.results(year as number, last!.round, 'race'),
+    enabled: typeof year === 'number' && Boolean(last) && !podiumWinner,
+    staleTime: STALE,
+  })
+  const resultWinner = lastResults.data?.find((r) => r.position === 1)
+  const now = useNow(30_000)
   const items: { key: string; label: string; text: string; accent?: boolean }[] = []
 
   if (list.length > 0) {
@@ -56,14 +68,16 @@ export function Ticker() {
       items.push({ key: 'next', label: '下一站', text: `${zhRaceName(next.name)} · ${when}` })
     }
 
-    const finished = list.filter((r) => r.status === 'finished')
-    const last = finished[finished.length - 1]
     if (last) {
-      const winner = last.podium?.find((p) => p.position === 1)
+      const winnerName = podiumWinner
+        ? zhDriverName(podiumWinner.driverId, podiumWinner.name)
+        : resultWinner
+          ? zhDriverName(resultWinner.driverId, resultWinner.driverName)
+          : '—'
       items.push({
         key: 'last',
         label: '上一站',
-        text: `${zhRaceName(last.name)} · 冠军 ${winner ? zhDriverName(winner.driverId, winner.name) : '—'}`,
+        text: `${zhRaceName(last.name)} · 冠军 ${winnerName}`,
       })
     }
     items.push({
@@ -86,7 +100,7 @@ export function Ticker() {
     items.push({ key: 'clead', label: '领跑', text: `车队 ${zhTeam(cLeader.name)} ${cLeader.points}` })
   }
   if (meta.data?.updatedAt) {
-    items.push({ key: 'upd', label: '数据更新', text: relativeFromNow(meta.data.updatedAt) })
+    items.push({ key: 'upd', label: '数据更新', text: relativeFromNow(meta.data.updatedAt, now) })
   }
 
   if (items.length === 0) return null

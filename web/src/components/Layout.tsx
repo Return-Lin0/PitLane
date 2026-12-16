@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { relativeFromNow } from '../lib/format'
+import { useNow } from '../lib/useNow'
 import { Ticker } from './Ticker'
 
 const nav = [
@@ -19,14 +21,29 @@ const STALE_MS = 24 * 60 * 60 * 1000
 
 export function Layout() {
   const { pathname } = useLocation()
+  const queryClient = useQueryClient()
+  const now = useNow(30_000)
 
   const meta = useQuery({
     queryKey: ['meta'],
     queryFn: api.meta,
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   })
   const updatedAt = meta.data?.updatedAt
-  const stale = updatedAt ? Date.now() - new Date(updatedAt).getTime() > STALE_MS : false
+  const stale = updatedAt ? now - new Date(updatedAt).getTime() > STALE_MS : false
+
+  // 后端同步完成后 updatedAt 会变化：自动刷新其余页面的查询数据。
+  const lastUpdatedRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!updatedAt) return
+    const prev = lastUpdatedRef.current
+    if (prev !== undefined && prev !== updatedAt) {
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'meta' })
+    }
+    lastUpdatedRef.current = updatedAt
+  }, [updatedAt, queryClient])
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -62,7 +79,7 @@ export function Layout() {
         {updatedAt && (
           <span className={stale ? 'font-medium text-amber-400' : 'text-muted'}>
             {stale ? '⚠ 数据可能过期：' : '数据更新于 '}
-            {relativeFromNow(updatedAt)}
+            {relativeFromNow(updatedAt, now)}
           </span>
         )}
       </footer>

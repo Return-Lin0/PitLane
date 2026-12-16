@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"formula1/api/internal/autosync"
 	"formula1/api/internal/config"
 	"formula1/api/internal/httpapi"
 	"formula1/api/internal/store"
@@ -34,6 +35,18 @@ func main() {
 		}
 		defer p.Close()
 		st = p
+	}
+
+	syncCtx, stopAutoSync := context.WithCancel(context.Background())
+	defer stopAutoSync()
+	if cfg.AutoSync && cfg.DatabaseURL != "" {
+		syncer := autosync.New(st, cfg.DatabaseURL, autosync.Options{
+			Interval: cfg.AutoSyncInterval,
+			OpenF1:   cfg.AutoSyncOpenF1,
+			Logger:   logger,
+		})
+		syncer.Start(syncCtx)
+		logger.Info("自动同步已启用", "interval", cfg.AutoSyncInterval.String(), "openf1", cfg.AutoSyncOpenF1)
 	}
 
 	handler := httpapi.NewRouter(st, httpapi.Options{
@@ -63,6 +76,7 @@ func main() {
 	<-quit
 
 	logger.Info("正在关闭")
+	stopAutoSync()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
