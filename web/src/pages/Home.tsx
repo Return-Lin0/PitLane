@@ -26,6 +26,7 @@ import { TrackMap2D, hasDrs } from '../components/home/TrackMap2D'
 import type { TrackMode } from '../components/home/TrackMap2D'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { CountUp } from '../components/CountUp'
+import { CalendarExport } from '../components/CalendarExport'
 import { SESSION_LABEL, type Result } from '../lib/types'
 
 const MODES: { key: TrackMode; label: string }[] = [
@@ -197,6 +198,13 @@ export function Home() {
               <Link to={`/races/${race.season}/${race.round}`} className="btn">
                 查看分站详情 →
               </Link>
+              <CalendarExport
+                season={race.season}
+                races={list}
+                label="加入日历"
+                align="left"
+                round={race.round}
+              />
             </div>
           )}
         </div>

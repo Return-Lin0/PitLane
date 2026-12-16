@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { CalendarExport } from '../components/CalendarExport'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { RaceCard } from '../components/RaceCard'
 import { api } from '../lib/api'
@@ -29,18 +30,21 @@ export function Races() {
             {races.data ? ` · 共 ${races.data.length} 站` : ''}
           </p>
         </div>
-        <select
-          className="select"
-          aria-label="选择赛季"
-          value={year ?? ''}
-          onChange={(e) => setSelected(Number(e.target.value))}
-        >
-          {(seasons.data ?? []).map((y) => (
-            <option key={y} value={y}>
-              {y} 赛季
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          {year !== undefined && <CalendarExport season={year} races={races.data ?? []} />}
+          <select
+            className="select"
+            aria-label="选择赛季"
+            value={year ?? ''}
+            onChange={(e) => setSelected(Number(e.target.value))}
+          >
+            {(seasons.data ?? []).map((y) => (
+              <option key={y} value={y}>
+                {y} 赛季
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="mt-8">

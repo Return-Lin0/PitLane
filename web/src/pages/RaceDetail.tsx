@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { CalendarPreviewDialog } from '../components/CalendarExport'
 import { Countdown } from '../components/Countdown'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { Headshot } from '../components/Identity'
 import { StatusBadge } from '../components/StatusBadge'
 import { api } from '../lib/api'
 import { formatInZone, formatLocal, zhCircuit, zhCountry, zhDriverName, zhRaceName, zhTeam, zoneAbbr } from '../lib/format'
+import { buildIcs, type IcsRangeResult } from '../lib/ics'
 import { SESSION_LABEL, type SessionKind } from '../lib/types'
 
 const RESULT_TABS: SessionKind[] = ['race', 'qualifying', 'sprint_qualifying', 'sprint', 'fp1', 'fp2', 'fp3']
@@ -20,6 +23,7 @@ export function RaceDetail() {
     queryFn: () => api.race(y, r),
     enabled: Number.isFinite(y) && Number.isFinite(r),
   })
+  const [icsPreview, setIcsPreview] = useState<IcsRangeResult | null>(null)
 
   if (race.isLoading) return <Loading />
   if (race.error) return <ErrorBox error={race.error} onRetry={() => race.refetch()} />
@@ -28,21 +32,38 @@ export function RaceDetail() {
   const data = race.data
   const nextSession = data.sessions?.find((s) => s.status !== 'finished')
   const available = new Set((data.sessions ?? []).map((s) => s.kind))
+  const hasIcsSession = available.has('qualifying') || available.has('race')
   const tz = data.circuit.timezone
+
+  const openRaceIcs = () => {
+    if (!hasIcsSession) return
+    setIcsPreview(buildIcs('race', data.season, [data], new Date(), data.round))
+  }
 
   return (
     <div className="space-y-7">
-      <div>
-        <div className="kicker">
-          {data.season} 赛季 · 第 {data.round} 站
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="kicker">
+            {data.season} 赛季 · 第 {data.round} 站
+          </div>
+          <h1 className="page-title mt-2">{zhRaceName(data.name)}</h1>
+          <p className="sub mt-2">
+            {zhCircuit(data.circuit.name)} · {data.circuit.locality}, {zhCountry(data.circuit.country)}
+          </p>
+          <div className="mt-3">
+            <StatusBadge status={data.status} />
+          </div>
         </div>
-        <h1 className="page-title mt-2">{zhRaceName(data.name)}</h1>
-        <p className="sub mt-2">
-          {zhCircuit(data.circuit.name)} · {data.circuit.locality}, {zhCountry(data.circuit.country)}
-        </p>
-        <div className="mt-3">
-          <StatusBadge status={data.status} />
-        </div>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={!hasIcsSession}
+          title={!hasIcsSession ? '暂无排位/正赛时间' : undefined}
+          onClick={openRaceIcs}
+        >
+          导出本站
+        </button>
       </div>
 
       <section className="table-wrap">
@@ -129,6 +150,8 @@ export function RaceDetail() {
           </Link>
         ))}
       </div>
+
+      <CalendarPreviewDialog result={icsPreview} onClose={() => setIcsPreview(null)} />
     </div>
   )
 }

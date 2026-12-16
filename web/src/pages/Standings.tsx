@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
+import { ShareCardDialog } from '../components/ShareCardDialog'
 import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
 import { useFollow } from '../lib/follow'
@@ -14,6 +15,8 @@ export function Standings() {
   const [tab, setTab] = useState<Tab>('drivers')
   const [selected, setSelected] = useState<number | null>(null)
   const [onlyFollowed, setOnlyFollowed] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareGenerating, setShareGenerating] = useState(false)
   const year = selected ?? seasons.data?.[0]
   const driverFollow = useFollow('drivers')
   const teamFollow = useFollow('teams')
@@ -29,6 +32,10 @@ export function Standings() {
     queryFn: () => api.constructorStandings(year as number),
     enabled: year !== undefined && tab === 'constructors',
   })
+
+  useEffect(() => {
+    setShareOpen(false)
+  }, [tab, year])
 
   if (seasons.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
@@ -63,6 +70,16 @@ export function Standings() {
           <p className="sub mt-2">{year ? `${year} 赛季` : '—'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {tab === 'drivers' && (
+            <button
+              type="button"
+              className="btn"
+              disabled={shareGenerating || drivers.isLoading || driverList.length === 0}
+              onClick={() => setShareOpen(true)}
+            >
+              {shareGenerating ? '生成中…' : '生成分享图'}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={onlyFollowed}
@@ -186,6 +203,15 @@ export function Standings() {
           </table>
         </div>
       )}
+
+      <ShareCardDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="standings"
+        season={Number(year)}
+        standingsRows={driverList.slice(0, 5)}
+        onGeneratingChange={setShareGenerating}
+      />
     </div>
   )
 }

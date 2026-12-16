@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { Headshot, TeamBadge } from '../components/Identity'
+import { ShareCardDialog } from '../components/ShareCardDialog'
 import { api } from '../lib/api'
 import {
   formatLap,
@@ -63,6 +65,12 @@ export function Results() {
   const race = races.data?.find((r) => r.round === round)
   const rows = results.data ?? []
   const winner = rows.find((r) => r.position === 1)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareGenerating, setShareGenerating] = useState(false)
+
+  useEffect(() => {
+    setShareOpen(false)
+  }, [year, round, session])
 
   // 传 null 表示从 URL 中移除该参数（切换赛季时用它回到默认站）
   const update = (next: Record<string, string | null>) => {
@@ -80,8 +88,22 @@ export function Results() {
 
   return (
     <div>
-      <div className="kicker">RESULTS · 赛果</div>
-      <h1 className="page-title mt-2">赛果</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="kicker">RESULTS · 赛果</div>
+          <h1 className="page-title mt-2">赛果</h1>
+        </div>
+        {session === 'race' && (
+          <button
+            type="button"
+            className="btn"
+            disabled={shareGenerating || results.isLoading || rows.length === 0 || !race}
+            onClick={() => setShareOpen(true)}
+          >
+            {shareGenerating ? '生成中…' : '生成分享图'}
+          </button>
+        )}
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <select
@@ -211,6 +233,17 @@ export function Results() {
           </div>
         )}
       </div>
+
+      <ShareCardDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        kind="race"
+        season={Number(year)}
+        round={round}
+        race={race}
+        rows={rows}
+        onGeneratingChange={setShareGenerating}
+      />
     </div>
   )
 }
