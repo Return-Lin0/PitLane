@@ -14,6 +14,8 @@ type Store interface {
 	Races(ctx context.Context, year int) ([]model.Race, error)
 	Race(ctx context.Context, year, round int) (model.Race, error)
 	Results(ctx context.Context, year, round int, session string) ([]model.Result, error)
+	// SeasonResults 返回某赛季某类节次的全部成绩（带分站轮次），供赛季级聚合使用。
+	SeasonResults(ctx context.Context, year int, session string) ([]model.SeasonResult, error)
 	DriverStandings(ctx context.Context, year int) ([]model.DriverStanding, error)
 	ConstructorStandings(ctx context.Context, year int) ([]model.ConstructorStanding, error)
 	Drivers(ctx context.Context, year int) ([]model.Driver, error)

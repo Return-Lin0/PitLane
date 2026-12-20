@@ -240,7 +240,7 @@ ORDER BY res.position NULLS LAST`
 
 func (p *Postgres) DriverStandings(ctx context.Context, year int) ([]model.DriverStanding, error) {
 	const q = `
-SELECT ds.position, d.id, d.first_name || ' ' || d.last_name, c.id, c.name, ds.points::float8, ds.wins
+SELECT ds.position, d.id, d.first_name || ' ' || d.last_name, c.id, c.name, ds.points::float8, ds.wins, ds.podiums
 FROM driver_standings ds
 JOIN drivers d ON d.id = ds.driver_id
 LEFT JOIN constructors c ON c.id = ds.constructor_id
@@ -255,7 +255,7 @@ ORDER BY ds.position`
 	out := []model.DriverStanding{}
 	for rows.Next() {
 		var s model.DriverStanding
-		if err := rows.Scan(&s.Position, &s.DriverID, &s.Name, &s.ConstructorID, &s.Team, &s.Points, &s.Wins); err != nil {
+		if err := rows.Scan(&s.Position, &s.DriverID, &s.Name, &s.ConstructorID, &s.Team, &s.Points, &s.Wins, &s.Podiums); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -265,7 +265,7 @@ ORDER BY ds.position`
 
 func (p *Postgres) ConstructorStandings(ctx context.Context, year int) ([]model.ConstructorStanding, error) {
 	const q = `
-SELECT cs.position, c.id, c.name, cs.points::float8, cs.wins
+SELECT cs.position, c.id, c.name, cs.points::float8, cs.wins, cs.podiums, COALESCE(c.nationality, '')
 FROM constructor_standings cs
 JOIN constructors c ON c.id = cs.constructor_id
 WHERE cs.season=$1
@@ -279,10 +279,41 @@ ORDER BY cs.position`
 	out := []model.ConstructorStanding{}
 	for rows.Next() {
 		var s model.ConstructorStanding
-		if err := rows.Scan(&s.Position, &s.TeamID, &s.Name, &s.Points, &s.Wins); err != nil {
+		if err := rows.Scan(&s.Position, &s.TeamID, &s.Name, &s.Points, &s.Wins, &s.Podiums, &s.Nationality); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+// SeasonResults 返回某赛季某类节次的全部成绩（带分站轮次）。
+func (p *Postgres) SeasonResults(ctx context.Context, year int, session string) ([]model.SeasonResult, error) {
+	const q = `
+SELECT r.round, res.position, d.id, d.first_name || ' ' || d.last_name, c.id, c.name,
+       res.grid, res.laps, coalesce(res.status, '') as status, res.points, res.fastest_lap, res.time_ms, res.best_lap_ms,
+       res.q1_ms, res.q2_ms, res.q3_ms
+FROM results res
+JOIN races r ON r.id = res.race_id
+JOIN drivers d ON d.id = res.driver_id
+JOIN constructors c ON c.id = res.constructor_id
+WHERE r.season=$1 AND res.session_kind=$2
+ORDER BY r.round, res.position NULLS LAST`
+	rows, err := p.pool.Query(ctx, q, year, session)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []model.SeasonResult{}
+	for rows.Next() {
+		var e model.SeasonResult
+		r := &e.Result
+		if err := rows.Scan(&e.Round, &r.Position, &r.DriverID, &r.DriverName, &r.ConstructorID, &r.Team,
+			&r.Grid, &r.Laps, &r.Status, &r.Points, &r.FastestLap, &r.TimeMS, &r.BestLapMS,
+			&r.Q1MS, &r.Q2MS, &r.Q3MS); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }

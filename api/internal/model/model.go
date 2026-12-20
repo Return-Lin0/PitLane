@@ -117,3 +117,54 @@ type CircuitHistoryEntry struct {
 	PoleName       string `json:"poleName,omitempty"`
 	FastestLapName string `json:"fastestLapName,omitempty"`
 }
+
+// SeasonResult 是带分站轮次的成绩行，供赛季级聚合使用（不直接作为 JSON 返回）。
+type SeasonResult struct {
+	Round  int
+	Result Result
+}
+
+// CompareRound 是对比涉及的已完赛分站（近 5 场，round 升序）。
+type CompareRound struct {
+	Round int    `json:"round"`
+	Name  string `json:"name"`
+	Date  string `json:"date"`
+}
+
+// CompareRecent 是某对比对象在单个分站的积分。
+type CompareRecent struct {
+	Round        int     `json:"round"`
+	Points       float64 `json:"points"`
+	Participated bool    `json:"participated"`
+}
+
+// CompareItem 是车手或车队在对比中的一侧。车队不适用的指标为 null 或省略。
+type CompareItem struct {
+	ID          string          `json:"id"`
+	Name        string          `json:"name"`
+	TeamID      string          `json:"teamId,omitempty"`
+	TeamName    string          `json:"teamName,omitempty"`
+	Code        string          `json:"code,omitempty"`
+	Number      *int            `json:"number,omitempty"`
+	Nationality string          `json:"nationality,omitempty"`
+	Position    int             `json:"position"`
+	Points      float64         `json:"points"`
+	Wins        int             `json:"wins"`
+	Podiums     int             `json:"podiums"`
+	Poles       *int            `json:"poles"`
+	FastestLaps *int            `json:"fastestLaps"`
+	AvgGrid     *float64        `json:"avgGrid"`
+	AvgFinish   *float64        `json:"avgFinish"`
+	DNFs        *int            `json:"dnfs"`
+	SampleRaces int             `json:"sampleRaces"`
+	Recent      []CompareRecent `json:"recent"`
+}
+
+// CompareResponse 是车手/车队对比接口的 data。
+type CompareResponse struct {
+	Season int            `json:"season"`
+	Type   string         `json:"type"` // drivers | teams
+	Rounds []CompareRound `json:"rounds"`
+	A      CompareItem    `json:"a"`
+	B      CompareItem    `json:"b"`
+}

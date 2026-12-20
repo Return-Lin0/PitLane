@@ -123,6 +123,47 @@ export interface CircuitHistoryEntry {
   fastestLapName?: string
 }
 
+export interface CompareRound {
+  round: number
+  name: string
+  date?: string
+}
+
+export interface RecentPoints {
+  round: number
+  points: number
+  participated: boolean
+}
+
+export interface CompareSide {
+  id: string
+  name: string
+  teamId?: string
+  teamName?: string
+  code?: string
+  number?: number
+  nationality?: string
+  position?: number
+  points: number
+  wins: number
+  podiums: number
+  poles?: number | null
+  fastestLaps?: number | null
+  avgGrid?: number | null
+  avgFinish?: number | null
+  dnfs?: number | null
+  sampleRaces: number
+  recent: RecentPoints[]
+}
+
+export interface CompareResponse {
+  season: number
+  type: 'drivers' | 'teams'
+  rounds: CompareRound[]
+  a: CompareSide
+  b: CompareSide
+}
+
 export const SESSION_LABEL: Record<SessionKind, string> = {
   fp1: '一练',
   fp2: '二练',

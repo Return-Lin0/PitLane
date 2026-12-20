@@ -1322,3 +1322,125 @@
     width: min(304px, calc(100vw - 32px));
   }
 }
+
+/* Compare page: recent 5-round points bar chart (pure CSS) */
+.cmp-chart {
+  display: grid;
+  grid-template-columns: repeat(var(--cmp-cols, 5), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cmp-group {
+  min-width: 0;
+}
+
+.cmp-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 140px;
+  padding-top: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.cmp-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+
+.cmp-val {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+.cmp-bar {
+  display: block;
+  flex: none;
+  width: 100%;
+  max-width: 22px;
+  min-height: 2px;
+  border-radius: 1px 1px 0 0;
+}
+
+.cmp-bar-a {
+  background: var(--color-f1-red);
+}
+
+.cmp-bar-b {
+  background: #3b82f6;
+}
+
+.cmp-bar.off {
+  background: transparent;
+  border: 1px dashed var(--color-line2);
+  border-bottom: 0;
+}
+
+.cmp-axis {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 6px;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.cmp-axis span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp-legend {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+}
+
+.cmp-legend-a {
+  background: var(--color-f1-red);
+}
+
+.cmp-legend-b {
+  background: #3b82f6;
+}
+
+.cmp-legend-off {
+  border: 1px dashed var(--color-line2);
+}
+
+@media (max-width: 480px) {
+  .cmp-chart {
+    gap: 4px;
+  }
+
+  .cmp-bars {
+    gap: 2px;
+  }
+
+  .cmp-bar {
+    max-width: 16px;
+  }
+
+  .cmp-axis {
+    font-size: 9px;
+  }
+
+  .cmp-val {
+    font-size: 8.5px;
+  }
+}

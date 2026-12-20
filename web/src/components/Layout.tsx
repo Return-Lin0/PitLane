@@ -14,6 +14,7 @@ const nav = [
   { to: '/standings', label: '积分榜' },
   { to: '/drivers', label: '车手' },
   { to: '/teams', label: '车队' },
+  { to: '/compare', label: '对比' },
 ]
 
 /** 数据超过该时长视为可能过期 */

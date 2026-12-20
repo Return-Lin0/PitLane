@@ -3,6 +3,9 @@ package store
 import (
 	"context"
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"formula1/api/internal/model"
@@ -122,10 +125,52 @@ func (m *Memory) Results(_ context.Context, year, round int, _ string) ([]model.
 	return rs, nil
 }
 
+// SeasonResults 汇总 demo 数据里该赛季的成绩；demo 只有正赛结果。
+func (m *Memory) SeasonResults(_ context.Context, year int, session string) ([]model.SeasonResult, error) {
+	out := []model.SeasonResult{}
+	if session != "" && session != "race" {
+		return out, nil
+	}
+	for key, rs := range m.results {
+		parts := strings.SplitN(key, "-", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		y, err1 := strconv.Atoi(parts[0])
+		round, err2 := strconv.Atoi(parts[1])
+		if err1 != nil || err2 != nil || y != year {
+			continue
+		}
+		for _, r := range rs {
+			out = append(out, model.SeasonResult{Round: round, Result: r})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Round != out[j].Round {
+			return out[i].Round < out[j].Round
+		}
+		pi, pj := out[i].Result.Position, out[j].Result.Position
+		if pi == nil {
+			return false
+		}
+		if pj == nil {
+			return true
+		}
+		return *pi < *pj
+	})
+	return out, nil
+}
+
 func (m *Memory) DriverStandings(context.Context, int) ([]model.DriverStanding, error) {
 	var out []model.DriverStanding
 	for _, d := range m.drivers {
-		out = append(out, model.DriverStanding{Position: d.Position, DriverID: d.ID, Name: d.FirstName + " " + d.LastName, ConstructorID: d.TeamID, Team: d.Team, Points: d.Points})
+		wins, podiums := 0, 0
+		if d.Position == 1 {
+			wins, podiums = 1, 1
+		} else if d.Position <= 3 {
+			podiums = 1
+		}
+		out = append(out, model.DriverStanding{Position: d.Position, DriverID: d.ID, Name: d.FirstName + " " + d.LastName, ConstructorID: d.TeamID, Team: d.Team, Points: d.Points, Wins: wins, Podiums: podiums})
 	}
 	return out, nil
 }
@@ -133,7 +178,13 @@ func (m *Memory) DriverStandings(context.Context, int) ([]model.DriverStanding, 
 func (m *Memory) ConstructorStandings(context.Context, int) ([]model.ConstructorStanding, error) {
 	var out []model.ConstructorStanding
 	for _, t := range m.teams {
-		out = append(out, model.ConstructorStanding{Position: t.Position, TeamID: t.ID, Name: t.Name, Points: t.Points})
+		wins, podiums := 0, 0
+		if t.Position == 1 {
+			wins, podiums = 1, 1
+		} else if t.Position <= 3 {
+			podiums = 1
+		}
+		out = append(out, model.ConstructorStanding{Position: t.Position, TeamID: t.ID, Name: t.Name, Points: t.Points, Wins: wins, Podiums: podiums, Nationality: t.Nationality})
 	}
 	return out, nil
 }
@@ -164,6 +215,7 @@ func (m *Memory) Constructor(_ context.Context, id string) (model.Constructor, e
 func (m *Memory) SeasonRaceCount(_ context.Context, season int) (int, error) {
 	return len(m.races[season]), nil
 }
+
 // LastSyncAt：demo 模式没有真实同步记录，返回当前时间。
 // CircuitHistory：demo 模式没有历史数据，返回空切片。
 func (m *Memory) CircuitHistory(context.Context, string) ([]model.CircuitHistoryEntry, error) {

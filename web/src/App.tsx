@@ -4,6 +4,7 @@ import { NotFound } from './components/Feedback'
 import { ToastHost } from './components/Toast'
 import { CircuitDetail } from './pages/CircuitDetail'
 import { Circuits } from './pages/Circuits'
+import { Compare } from './pages/Compare'
 import { DriverDetail } from './pages/DriverDetail'
 import { Drivers } from './pages/Drivers'
 import { Home } from './pages/Home'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="drivers/:id" element={<DriverDetail />} />
           <Route path="teams" element={<Teams />} />
           <Route path="teams/:id" element={<TeamDetail />} />
+          <Route path="compare" element={<Compare />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

@@ -39,4 +39,12 @@ export const api = {
   constructor: (id: string) => get<import('./types').Constructor>(`/constructors/${id}`),
   circuitHistory: (id: string) =>
     get<import('./types').CircuitHistoryEntry[]>(`/circuits/${id}/history`),
+  compareDrivers: (year: number, a: string, b: string) =>
+    get<import('./types').CompareResponse>(
+      `/compare/drivers?season=${year}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
+    ),
+  compareTeams: (year: number, a: string, b: string) =>
+    get<import('./types').CompareResponse>(
+      `/compare/teams?season=${year}&a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
+    ),
 }
