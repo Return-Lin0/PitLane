@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { animate } from 'animejs'
 import { ModalDialog } from './ModalDialog'
 import { showToast } from './Toast'
+import { prefersReducedMotion } from '../lib/motion'
 import { zhRaceName } from '../lib/format'
 import {
   canvasToPngBlob,
@@ -21,6 +23,7 @@ interface ShareCardDialogProps {
   rows?: Result[]
   standingsRows?: DriverStanding[]
   onGeneratingChange?: (generating: boolean) => void
+  originRect?: DOMRect | null
 }
 
 type Status = 'loading' | 'ready' | 'error'
@@ -73,6 +76,7 @@ export function ShareCardDialog({
   rows,
   standingsRows,
   onGeneratingChange,
+  originRect,
 }: ShareCardDialogProps) {
   const [status, setStatus] = useState<Status>('loading')
   const [errorMsg, setErrorMsg] = useState('')
@@ -81,6 +85,7 @@ export function ShareCardDialog({
   const [nonce, setNonce] = useState(0)
   const [copied, setCopied] = useState(false)
   const copiedTimer = useRef<number | null>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   const onGeneratingChangeRef = useRef(onGeneratingChange)
   onGeneratingChangeRef.current = onGeneratingChange
@@ -180,6 +185,16 @@ export function ShareCardDialog({
     }
   }, [])
 
+  // 异步状态切换（loading → ready / error）只做内容淡入，不重播弹层。
+  useEffect(() => {
+    const el = bodyRef.current?.querySelector<HTMLElement>('.share-preview, .share-state')
+    if (!el || prefersReducedMotion()) return
+    const anim = animate(el, { opacity: [0, 1], duration: 240, ease: 'out(2)' })
+    return () => {
+      anim.revert()
+    }
+  }, [status])
+
   const handleCopy = async () => {
     const ok = await copyText(shareText)
     if (!ok) {
@@ -235,7 +250,13 @@ export function ShareCardDialog({
   }
 
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy="share-dialog-title" className="share-dialog">
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      labelledBy="share-dialog-title"
+      className="share-dialog"
+      originRect={originRect}
+    >
       <div className="dialog-head">
         <div>
           <div className="dialog-title" id="share-dialog-title">
@@ -250,7 +271,7 @@ export function ShareCardDialog({
         </button>
       </div>
 
-      <div className="dialog-body">
+      <div className="dialog-body" ref={bodyRef}>
         {status === 'loading' && (
           <div className="share-state" role="status" aria-live="polite">
             正在生成分享图…

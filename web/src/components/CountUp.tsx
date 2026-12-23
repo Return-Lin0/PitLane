@@ -1,40 +1,36 @@
+import { animate } from 'animejs'
 import { useEffect, useRef, useState } from 'react'
+import { MOTION_PRESETS, prefersReducedMotion } from '../lib/motion'
 
-/** 数字滚动：挂载/变化时 650ms ease-out-cubic；reduced-motion 直接显示终值 */
+/** 数字滚动：Anime.js 650ms ease-out；reduced-motion 直接显示终值 */
 export function CountUp({ value, className }: { value: number; className?: string }) {
   const [display, setDisplay] = useState(value)
   const mounted = useRef(false)
   const prev = useRef(value)
 
   useEffect(() => {
-    const reduce =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce = prefersReducedMotion()
     const finalValue = Number.isFinite(value) ? value : 0
     const from = mounted.current ? prev.current : 0
     mounted.current = true
     prev.current = finalValue
 
-    if (reduce || typeof requestAnimationFrame === 'undefined' || from === finalValue) {
+    if (reduce || from === finalValue) {
       setDisplay(finalValue)
       return
     }
 
-    let raf = 0
-    let start = 0
-    const duration = 650
-    const tick = (t: number) => {
-      if (!start) start = t
-      let progress = (t - start) / duration
-      if (progress < 0) progress = 0
-      if (progress > 1) progress = 1
-      const eased = 1 - Math.pow(1 - progress, 3)
-      setDisplay(Math.round(from + (finalValue - from) * eased))
-      if (progress < 1) raf = requestAnimationFrame(tick)
+    const state = { v: from }
+    const anim = animate(state, {
+      v: finalValue,
+      duration: MOTION_PRESETS.linear.countDuration,
+      ease: 'out(3)',
+      onUpdate: () => setDisplay(Math.round(state.v)),
+      onComplete: () => setDisplay(finalValue),
+    })
+    return () => {
+      anim.revert()
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
   }, [value])
 
   return <span className={className}>{display.toLocaleString('en-US')}</span>

@@ -6,6 +6,7 @@ import { TrackMap2D } from '../components/home/TrackMap2D'
 import { api } from '../lib/api'
 import { formatLocalDay, zhCircuit, zhCountry } from '../lib/format'
 import { FALLBACK_PATH, LAPS_BY_CIRCUIT, LENGTH_KM_BY_CIRCUIT, trackLayout } from '../lib/trackLayouts'
+import { useStaggerEntrance } from '../lib/motion'
 
 const STATUS_LABEL: Record<string, string> = {
   finished: '已结束',
@@ -32,6 +33,9 @@ export function Circuits() {
       return true
     })
   }, [races.data])
+  const gridRef = useStaggerEntrance<HTMLDivElement>(circuits.length > 0 ? 'ready' : 'empty', {
+    max: 12,
+  })
 
   if (seasons.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
@@ -56,7 +60,7 @@ export function Circuits() {
           <p className="border-t border-line pt-6 text-sm text-muted">该赛季暂未导入赛历。</p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div ref={gridRef} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {circuits.map((race) => {
             const id = race.circuit.id
             const layout = trackLayout(id)

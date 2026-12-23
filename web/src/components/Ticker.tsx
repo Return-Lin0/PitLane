@@ -106,10 +106,10 @@ export function Ticker() {
   if (items.length === 0) return null
 
   return (
-    <div className="ticker" aria-hidden="true">
+    <div className="ticker" role="region" aria-label="赛事滚动信息" tabIndex={0}>
       <div className="ticker-in">
         {[0, 1].map((copy) => (
-          <div className="ticker-copy" key={copy}>
+          <div className="ticker-copy" key={copy} aria-hidden={copy === 1 || undefined}>
             {items.map((it) => (
               <span key={it.key}>
                 <b>{it.label}</b> {it.text}

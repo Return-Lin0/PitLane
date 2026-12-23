@@ -1,4 +1,6 @@
+import { animate, createScope, svg as animeSvg } from 'animejs'
 import { useEffect, useRef, useState } from 'react'
+import { MOTION_PRESETS, useReducedMotion } from '../../lib/motion'
 import { DRS_BY_CIRCUIT } from '../../lib/trackLayouts'
 
 export type TrackMode = 'clean' | 'sector' | 'drs'
@@ -50,9 +52,12 @@ export function hasDrs(circuitId: string): boolean {
 
 export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Props) {
   const pathRef = useRef<SVGPathElement>(null)
+  const sectorRef = useRef<SVGGElement>(null)
+  const drsRef = useRef<SVGGElement>(null)
   const [sectorLines, setSectorLines] = useState<string[]>([])
   const [drsLines, setDrsLines] = useState<DtlLine[]>([])
   const [startMark, setStartMark] = useState<(Vec & { angle: number }) | null>(null)
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     const el = pathRef.current
@@ -84,6 +89,78 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
     setStartMark({ x: p.x, y: p.y, angle: tangentDeg(el, at) })
   }, [path, startAt, circuitId])
 
+  // 描线：进入视口后播一次（列表赛道）；Hero 立即可见则立即触发。
+  useEffect(() => {
+    const el = pathRef.current
+    if (!el) return
+    if (reduced) return
+    let started = false
+    let scope: ReturnType<typeof createScope> | null = null
+
+    const startDraw = () => {
+      if (started) return
+      started = true
+      const [drawable] = animeSvg.createDrawable(el, 0, 0)
+      if (!drawable) return
+      scope = createScope({ root: el })
+      scope.execute(() =>
+        animate(drawable, {
+          draw: '0 1',
+          duration: MOTION_PRESETS.linear.drawDuration,
+          ease: 'inOut(2)',
+        }),
+      )
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      startDraw()
+      return () => scope?.revert()
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          startDraw()
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.2 },
+    )
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      scope?.revert()
+    }
+  }, [path, reduced])
+
+  // 分段 / DRS 淡入淡出（350ms），进入视口后按 mode 混合。
+  useEffect(() => {
+    const sector = sectorRef.current
+    const drs = drsRef.current
+    if (!sector || !drs) return
+    const sectorTarget = mode === 'sector' ? 1 : 0
+    const drsTarget = mode === 'drs' ? 1 : 0
+    if (reduced) {
+      sector.style.opacity = String(sectorTarget)
+      drs.style.opacity = String(drsTarget)
+      return
+    }
+    const anims = [
+      animate(sector, {
+        opacity: [Number(sector.style.opacity || 0), sectorTarget],
+        duration: MOTION_PRESETS.linear.trackFadeDuration,
+        ease: 'out(2)',
+      }),
+      animate(drs, {
+        opacity: [Number(drs.style.opacity || 0), drsTarget],
+        duration: MOTION_PRESETS.linear.trackFadeDuration,
+        ease: 'out(2)',
+      }),
+    ]
+    return () => {
+      for (const a of anims) a.revert()
+    }
+  }, [mode, path, reduced])
+
   return (
     <svg
       viewBox="0 0 1000 1000"
@@ -105,7 +182,6 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
         key={`main-${path}`}
         ref={pathRef}
         className="track-main"
-        pathLength={1}
         d={path}
         fill="none"
         stroke="#d7dde6"
@@ -117,6 +193,7 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
 
       <g
         key={`sector-${path}`}
+        ref={sectorRef}
         className={mode === 'sector' ? 'track-fade-sector' : undefined}
         opacity={mode === 'sector' ? 1 : 0}
       >
@@ -136,6 +213,7 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
 
       <g
         key={`drs-${path}`}
+        ref={drsRef}
         className={mode === 'drs' ? 'track-fade-drs' : undefined}
         opacity={mode === 'drs' ? 1 : 0}
       >

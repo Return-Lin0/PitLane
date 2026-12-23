@@ -1,10 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
+import { animate, createScope, stagger } from 'animejs'
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { CountUp } from '../components/CountUp'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { Headshot, TeamBadge } from '../components/Identity'
 import { api } from '../lib/api'
 import { zhDriverName, zhNationality, zhRaceName, zhTeam } from '../lib/format'
+import { MOTION_PRESETS, useReducedMotion } from '../lib/motion'
 import type { CompareResponse, CompareSide, RecentPoints } from '../lib/types'
 
 type CompareType = 'drivers' | 'teams'
@@ -79,7 +82,7 @@ function IdentityCard({ side, type }: { side: CompareSide; type: CompareType }) 
       <div className="shrink-0 text-right">
         <div className="kicker">POINTS</div>
         <div className="mt-1 font-mono text-[24px] font-semibold leading-none">
-          {fmtNumber(side.points)}
+          <CountUp value={side.points} />
         </div>
       </div>
     </article>
@@ -123,6 +126,29 @@ function RecentChart({
   labelB: string
 }) {
   const { rounds, a, b } = data
+  const chartRef = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const chartKey = `${a.id}:${b.id}:${a.points}:${b.points}:${
+    Array.isArray(rounds) ? rounds.map((r) => r.round).join(',') : ''
+  }`
+
+  useEffect(() => {
+    const root = chartRef.current
+    if (!root || reduced) return
+    const bars = Array.from(root.querySelectorAll<HTMLElement>('.cmp-bar'))
+    if (bars.length === 0) return
+    const scope = createScope({ root })
+    scope.execute(() =>
+      animate(bars, {
+        scaleY: [0, 1],
+        duration: MOTION_PRESETS.linear.barDuration,
+        delay: stagger(MOTION_PRESETS.linear.staggerMs),
+      ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.barDuration),
+      }),
+    )
+    return () => scope.revert()
+  }, [chartKey, reduced])
+
   if (!Array.isArray(rounds) || rounds.length === 0) {
     return (
       <div>
@@ -162,6 +188,7 @@ function RecentChart({
         </div>
       </div>
       <div
+        ref={chartRef}
         className="cmp-chart mt-4"
         style={{ '--cmp-cols': rounds.length } as CSSProperties}
       >

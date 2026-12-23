@@ -4,6 +4,7 @@ import { CalendarExport } from '../components/CalendarExport'
 import { ErrorBox, Loading } from '../components/Feedback'
 import { RaceCard } from '../components/RaceCard'
 import { api } from '../lib/api'
+import { useStaggerEntrance } from '../lib/motion'
 
 export function Races() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
@@ -15,6 +16,10 @@ export function Races() {
     queryFn: () => api.races(year as number),
     enabled: year !== undefined,
   })
+  const gridRef = useStaggerEntrance<HTMLDivElement>(
+    races.data && races.data.length > 0 ? 'ready' : 'empty',
+    { max: 12 },
+  )
 
   if (seasons.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
@@ -56,7 +61,7 @@ export function Races() {
         )}
 
         {races.data && races.data.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div ref={gridRef} className="grid gap-3 sm:grid-cols-2">
             {(races.data ?? []).map((r) => (
               <RaceCard key={r.round} race={r} />
             ))}

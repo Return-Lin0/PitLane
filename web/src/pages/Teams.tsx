@@ -7,6 +7,7 @@ import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
 import { useFollow } from '../lib/follow'
 import { zhNationality, zhTeam } from '../lib/format'
+import { useFlipList, useStaggerEntrance } from '../lib/motion'
 
 export function Teams() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
@@ -14,11 +15,16 @@ export function Teams() {
   const [onlyFollowed, setOnlyFollowed] = useState(false)
   const year = selected ?? seasons.data?.[0]
   const follow = useFollow('teams')
+  const orderKey = `${year ?? 'none'}:${onlyFollowed}:${[...follow.ids].join(',')}`
+  const flipRef = useFlipList<HTMLDivElement>(orderKey)
 
   const teams = useQuery({
     queryKey: ['constructors', year],
     queryFn: () => api.constructors(year as number),
     enabled: year !== undefined,
+  })
+  const gridRef = useStaggerEntrance<HTMLDivElement>((teams.data?.length ?? 0) > 0 ? 'ready' : 'empty', {
+    max: 12,
   })
 
   if (seasons.isLoading) return <Loading />
@@ -71,10 +77,12 @@ export function Teams() {
         )}
 
         {visible.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div ref={flipRef}>
+          <div ref={gridRef} className="grid gap-3 sm:grid-cols-2">
             {visible.map((t) => (
               <div
                 key={t.id}
+                data-flip-id={t.id}
                 className="panel flex items-center gap-2 px-4 py-3 transition-colors hover:border-white/25"
               >
                 <Link
@@ -98,6 +106,7 @@ export function Teams() {
                 <StarButton kind="teams" id={t.id} label={zhTeam(t.name)} />
               </div>
             ))}
+          </div>
           </div>
         )}
       </div>

@@ -89,7 +89,13 @@ export function CalendarPreviewDialog({ result, onClose }: CalendarPreviewDialog
   }
 
   return (
-    <ModalDialog open={open} onClose={onClose} labelledBy="calendar-dlg-title" className="cal-dialog">
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      labelledBy="calendar-dlg-title"
+      className="cal-dialog"
+      staggerSelector=".dialog-head, .cal-round, .cal-summary .sum-title, .cal-summary .sum-rows, .cal-summary .sum-note, .dialog-foot"
+    >
       {result && (
         <>
           <div className="dialog-head">

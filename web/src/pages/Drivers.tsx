@@ -7,6 +7,7 @@ import { StarButton } from '../components/StarButton'
 import { api } from '../lib/api'
 import { useFollow } from '../lib/follow'
 import { zhDriverName, zhNationality, zhTeam } from '../lib/format'
+import { useFlipList } from '../lib/motion'
 
 export function Drivers() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
@@ -14,6 +15,8 @@ export function Drivers() {
   const [onlyFollowed, setOnlyFollowed] = useState(false)
   const year = selected ?? seasons.data?.[0]
   const follow = useFollow('drivers')
+  const orderKey = `${year ?? 'none'}:${onlyFollowed}:${[...follow.ids].join(',')}`
+  const tableRef = useFlipList<HTMLTableElement>(orderKey)
 
   const drivers = useQuery({
     queryKey: ['drivers', year],
@@ -73,7 +76,7 @@ export function Drivers() {
 
         {visible.length > 0 && (
           <div className="table-wrap">
-            <table className="tbl min-w-[560px]">
+            <table ref={tableRef} className="tbl min-w-[560px]">
               <thead>
                 <tr>
                   <th className="th sticky left-0 z-20 bg-surface">名次</th>
@@ -86,7 +89,7 @@ export function Drivers() {
               </thead>
               <tbody>
                 {visible.map((d) => (
-                  <tr key={d.id}>
+                  <tr key={d.id} data-flip-id={d.id}>
                     <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
                       {d.position || '—'}
                     </td>

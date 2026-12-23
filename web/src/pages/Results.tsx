@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { Headshot, TeamBadge } from '../components/Identity'
@@ -67,6 +67,8 @@ export function Results() {
   const winner = rows.find((r) => r.position === 1)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareGenerating, setShareGenerating] = useState(false)
+  const [shareOrigin, setShareOrigin] = useState<DOMRect | null>(null)
+  const shareBtnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     setShareOpen(false)
@@ -95,10 +97,14 @@ export function Results() {
         </div>
         {session === 'race' && (
           <button
+            ref={shareBtnRef}
             type="button"
             className="btn"
             disabled={shareGenerating || results.isLoading || rows.length === 0 || !race}
-            onClick={() => setShareOpen(true)}
+            onClick={() => {
+              setShareOrigin(shareBtnRef.current?.getBoundingClientRect() ?? null)
+              setShareOpen(true)
+            }}
           >
             {shareGenerating ? '生成中…' : '生成分享图'}
           </button>
@@ -243,6 +249,7 @@ export function Results() {
         race={race}
         rows={rows}
         onGeneratingChange={setShareGenerating}
+        originRect={shareOrigin}
       />
     </div>
   )

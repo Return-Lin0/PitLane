@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { animate, createScope, stagger } from 'animejs'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
@@ -28,6 +29,7 @@ import { ErrorBox, Loading } from '../components/Feedback'
 import { CountUp } from '../components/CountUp'
 import { CalendarExport } from '../components/CalendarExport'
 import { SESSION_LABEL, type Result } from '../lib/types'
+import { MOTION_PRESETS, useReducedMotion, useStaggerEntrance } from '../lib/motion'
 
 const MODES: { key: TrackMode; label: string }[] = [
   { key: 'sector', label: 'SECTOR' },
@@ -96,6 +98,85 @@ export function Home() {
     enabled: typeof year === 'number',
   })
 
+  const reduced = useReducedMotion()
+  const heroRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const titlePlayedRef = useRef<string | null>(null)
+  const progRef = useRef<HTMLElement>(null)
+  const finishedCount = list.filter((r) => r.status === 'finished').length
+  const totalCount = list.length
+  const completedPct = totalCount > 0 ? Math.round((finishedCount / totalCount) * 100) : 0
+  const heroTitle = race ? zhRaceName(race.name) : '暂无赛历'
+  const titleChars = useMemo(() => Array.from(heroTitle), [heroTitle])
+
+  // 信息三栏 stagger 入场（每季仅首次加载播一次；赛历/积分加载到 ready 后触发）。
+  const infoGridRef = useStaggerEntrance<HTMLDivElement>(
+    `${year ?? 'none'}-${list.length > 0 ? 'ready' : 'empty'}`,
+    { max: 3 },
+  )
+
+  // Hero 标题按字符 stagger 入场：仅 heroTitle 变化时播放，倒计时 tick 不重播。
+  useEffect(() => {
+    const root = heroRef.current
+    const el = titleRef.current
+    if (!root || !el || reduced) return
+    if (titlePlayedRef.current === heroTitle) return
+    const chars = el.querySelectorAll<HTMLElement>('[data-char]')
+    if (chars.length === 0) return
+    titlePlayedRef.current = heroTitle
+    const scope = createScope({ root })
+    const anim = scope.execute(() =>
+      animate(chars, {
+        opacity: [0, 1],
+        translateY: [18, 0],
+        duration: 380,
+        delay: stagger(MOTION_PRESETS.linear.staggerMs),
+        ease: MOTION_PRESETS.linear.spring(380),
+      }),
+    )
+    const intro = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-intro]'))
+    const introAnim =
+      intro.length > 0
+        ? scope.execute(() =>
+            animate(intro, {
+              opacity: [0, 1],
+              translateY: [MOTION_PRESETS.linear.travelY, 0],
+              duration: 380,
+              delay: stagger(MOTION_PRESETS.linear.staggerMs, { start: 140 }),
+              ease: MOTION_PRESETS.linear.spring(380),
+            }),
+          )
+        : null
+    return () => {
+      if (anim && typeof anim === 'object' && 'revert' in anim) {
+        ;(anim as { revert: () => void }).revert()
+      }
+      if (introAnim && typeof introAnim === 'object' && 'revert' in introAnim) {
+        ;(introAnim as { revert: () => void }).revert()
+      }
+      scope.revert()
+      if (titlePlayedRef.current === heroTitle) titlePlayedRef.current = null
+    }
+  }, [heroTitle, reduced])
+
+  // 赛季进度条 scaleX 生长（Anime.js 替代 CSS growx）。
+  useEffect(() => {
+    const el = progRef.current
+    if (!el) return
+    if (reduced) {
+      el.style.transform = 'none'
+      return
+    }
+    const anim = animate(el, {
+      scaleX: [0, 1],
+      duration: MOTION_PRESETS.linear.progressDuration,
+      ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.progressDuration),
+    })
+    return () => {
+      anim.revert()
+    }
+  }, [completedPct, year, reduced])
+
   if (seasons.isLoading || races.isLoading) return <Loading />
   if (seasons.error) return <ErrorBox error={seasons.error} onRetry={() => seasons.refetch()} />
   if (races.error) return <ErrorBox error={races.error} onRetry={() => races.refetch()} />
@@ -112,10 +193,6 @@ export function Home() {
   const top = (standings.data ?? []).slice(0, 5)
   const driverLeader = standings.data?.[0]
   const teamLeader = constructors.data?.[0]
-
-  const finishedCount = list.filter((r) => r.status === 'finished').length
-  const totalCount = list.length
-  const completedPct = totalCount > 0 ? Math.round((finishedCount / totalCount) * 100) : 0
 
   const raceSession = race?.sessions?.find((s) => s.kind === 'race')
   const session = pick ? race?.sessions?.find((s) => new Date(s.startsAt).getTime() === pick.at) : undefined
@@ -149,19 +226,26 @@ export function Home() {
   return (
     <div>
       <section className="grid items-center gap-8 min-[1100px]:grid-cols-2">
-        <div className="min-w-0">
-          <p className="kicker">
+        <div ref={heroRef} className="min-w-0">
+          <p className="kicker" data-hero-intro>
             <span className="mr-2 inline-block h-1.5 w-1.5 align-middle bg-f1-red" />
             {seasonComplete ? 'SEASON COMPLETE' : 'NEXT RACE'} · ROUND {race ? pad(race.round) : '—'}/{totalCount ? pad(totalCount) : '—'}
           </p>
-          <h1 className="hero-title mt-4">{race ? zhRaceName(race.name) : '暂无赛历'}</h1>
+          <h1 ref={titleRef} className="hero-title mt-4" aria-label={heroTitle}>
+            {titleChars.map((ch, i) => (
+              <span key={`${ch}-${i}`} data-char aria-hidden="true" className="inline-block">
+                {ch === ' ' ? '\u00a0' : ch}
+              </span>
+            ))}
+          </h1>
           {race && (
-            <p className="sub mt-4">
+            <p className="sub mt-4" data-hero-intro>
               {race.season} 赛季 · 第 {race.round} 站 · {raceWhen}
               {raceLocal} · {zhCircuit(race.circuit.name)}
             </p>
           )}
 
+          <div data-hero-intro>
           {race && pick ? (
             pick.at > now ? (
               <>
@@ -192,9 +276,10 @@ export function Home() {
           ) : (
             <p className="mt-8 text-sm text-muted">暂无可用赛程</p>
           )}
+          </div>
 
           {race && (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="mt-2 flex flex-wrap items-center gap-3" data-hero-intro>
               <Link to={`/races/${race.season}/${race.round}`} className="btn">
                 查看分站详情 →
               </Link>
@@ -249,7 +334,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="mt-12 grid gap-8 md:grid-cols-3">
+      <section ref={infoGridRef} className="mt-12 grid gap-8 md:grid-cols-3">
         <section className="min-w-0 border-t border-line pt-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="section-title">最近赛果</h2>
@@ -337,7 +422,7 @@ export function Home() {
             aria-valuemax={100}
             aria-label="赛季进度"
           >
-            <i style={{ width: `${completedPct}%` }} />
+            <i ref={progRef} style={{ width: `${completedPct}%` }} />
           </div>
           <ul className="kv">
             <li>
