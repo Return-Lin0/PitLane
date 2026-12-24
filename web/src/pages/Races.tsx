@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { CalendarExport } from '../components/CalendarExport'
 import { ErrorBox, Loading } from '../components/Feedback'
+import { RaceCalendar } from '../components/RaceCalendar'
 import { RaceCard } from '../components/RaceCard'
 import { api } from '../lib/api'
 import { useStaggerEntrance } from '../lib/motion'
@@ -9,6 +10,7 @@ import { useStaggerEntrance } from '../lib/motion'
 export function Races() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
   const [selected, setSelected] = useState<number | null>(null)
+  const [view, setView] = useState<'list' | 'calendar'>('list')
   const year = selected ?? seasons.data?.[0]
 
   const races = useQuery({
@@ -52,6 +54,25 @@ export function Races() {
         </div>
       </div>
 
+      <div className="tabs mt-5" role="group" aria-label="赛历视图">
+        <button
+          type="button"
+          className={`tab ${view === 'list' ? 'active' : ''}`}
+          aria-pressed={view === 'list'}
+          onClick={() => setView('list')}
+        >
+          列表
+        </button>
+        <button
+          type="button"
+          className={`tab ${view === 'calendar' ? 'active' : ''}`}
+          aria-pressed={view === 'calendar'}
+          onClick={() => setView('calendar')}
+        >
+          日历
+        </button>
+      </div>
+
       <div className="mt-8">
         {races.isLoading && <Loading />}
         {races.error && <ErrorBox error={races.error} onRetry={() => races.refetch()} />}
@@ -61,11 +82,15 @@ export function Races() {
         )}
 
         {races.data && races.data.length > 0 && (
-          <div ref={gridRef} className="grid gap-3 sm:grid-cols-2">
-            {(races.data ?? []).map((r) => (
-              <RaceCard key={r.round} race={r} />
-            ))}
-          </div>
+          view === 'list' ? (
+            <div ref={gridRef} className="grid gap-3 sm:grid-cols-2">
+              {(races.data ?? []).map((r) => (
+                <RaceCard key={r.round} race={r} />
+              ))}
+            </div>
+          ) : (
+            <RaceCalendar races={races.data} year={year ?? races.data[0].season} />
+          )
         )}
       </div>
     </div>
