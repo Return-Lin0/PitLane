@@ -4,6 +4,7 @@ web/.npm-cache/
 
 # 构建产物
 web/dist/
+web/coverage/
 api/bin/
 *.exe
 
