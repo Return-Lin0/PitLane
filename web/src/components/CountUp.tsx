@@ -23,7 +23,7 @@ export function CountUp({ value, className }: { value: number; className?: strin
     const state = { v: from }
     const anim = animate(state, {
       v: finalValue,
-      duration: MOTION_PRESETS.linear.countDuration,
+      duration: MOTION_PRESETS.apple.countDuration,
       ease: 'out(3)',
       onUpdate: () => setDisplay(Math.round(state.v)),
       onComplete: () => setDisplay(finalValue),

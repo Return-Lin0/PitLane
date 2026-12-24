@@ -141,9 +141,9 @@ function RecentChart({
     scope.execute(() =>
       animate(bars, {
         scaleY: [0, 1],
-        duration: MOTION_PRESETS.linear.barDuration,
-        delay: stagger(MOTION_PRESETS.linear.staggerMs),
-      ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.barDuration),
+        duration: MOTION_PRESETS.apple.barDuration,
+        delay: stagger(MOTION_PRESETS.apple.staggerMs),
+      ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.barDuration),
       }),
     )
     return () => scope.revert()

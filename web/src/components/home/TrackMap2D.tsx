@@ -106,7 +106,7 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
       scope.execute(() =>
         animate(drawable, {
           draw: '0 1',
-          duration: MOTION_PRESETS.linear.drawDuration,
+          duration: MOTION_PRESETS.apple.drawDuration,
           ease: 'inOut(2)',
         }),
       )
@@ -147,12 +147,12 @@ export function TrackMap2D({ path, startAt = 0, mode, circuitId, className }: Pr
     const anims = [
       animate(sector, {
         opacity: [Number(sector.style.opacity || 0), sectorTarget],
-        duration: MOTION_PRESETS.linear.trackFadeDuration,
+        duration: MOTION_PRESETS.apple.trackFadeDuration,
         ease: 'out(2)',
       }),
       animate(drs, {
         opacity: [Number(drs.style.opacity || 0), drsTarget],
-        duration: MOTION_PRESETS.linear.trackFadeDuration,
+        duration: MOTION_PRESETS.apple.trackFadeDuration,
         ease: 'out(2)',
       }),
     ]

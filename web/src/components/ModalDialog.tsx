@@ -87,8 +87,8 @@ export function ModalDialog({
         translateY: [dy, 0],
         scale: [scale, 1],
         opacity: [0, 1],
-        duration: MOTION_PRESETS.linear.modalDuration,
-        ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.modalDuration),
+        duration: MOTION_PRESETS.apple.modalDuration,
+        ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.modalDuration),
       })
       const parts = Array.from(panel.querySelectorAll<HTMLElement>(staggerSelector)).slice(0, 12)
       if (parts.length > 0) {
@@ -96,8 +96,8 @@ export function ModalDialog({
           opacity: [0, 1],
           translateY: [10, 0],
           duration: 340,
-          delay: stagger(MOTION_PRESETS.linear.staggerMs, { start: 70 }),
-          ease: MOTION_PRESETS.linear.spring(340),
+          delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 70 }),
+          ease: MOTION_PRESETS.apple.spring(340),
         })
       }
     })
@@ -136,7 +136,7 @@ export function ModalDialog({
         translateY: [0, dy],
         scale: [1, scale],
         duration: 110,
-        ease: MOTION_PRESETS.linear.microSpring(110),
+        ease: MOTION_PRESETS.apple.microSpring(110),
       },
       30,
     )

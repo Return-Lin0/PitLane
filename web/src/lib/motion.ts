@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 /**
  * Anime.js v4 的 spring 缓动会用自己的 settlingDuration 覆盖动画 duration；
- * 这里保留 linear 预设的刚度/阻尼/质量，同时把时长压到指定毫秒，
+ * 这里保留 Apple 预设的刚度/阻尼/质量，同时把时长压到指定毫秒，
  * 保证 Hero 600ms 内完成、弹层关闭不超过 250ms。
  */
 function cappedSpring(
@@ -15,21 +15,22 @@ function cappedSpring(
   return easing
 }
 
-/** y-motion "linear" 预设：全站动效统一参数（stage14） */
+/** y-motion "apple" 预设：沉稳、干净、几乎零回弹（stage15） */
 export const MOTION_PRESETS = {
-  linear: {
-    spring: (duration = 420) => cappedSpring({ stiffness: 360, damping: 23, mass: 0.9 }, duration),
-    microSpring: (duration = 260) => cappedSpring({ stiffness: 440, damping: 20, mass: 0.85 }, duration),
-    staggerMs: 26,
-    travelY: 22,
+  apple: {
+    spring: (duration = 420) => cappedSpring({ stiffness: 260, damping: 24, mass: 1 }, duration),
+    microSpring: (duration = 260) => cappedSpring({ stiffness: 360, damping: 24, mass: 0.9 }, duration),
+    staggerMs: 32,
+    travelY: 18,
+    charStaggerMs: 28,
     entranceDuration: 420,
     pageDuration: 300,
-    countDuration: 650,
+    countDuration: 1000,
     modalDuration: 240,
     modalExitDuration: 220,
     starDuration: 420,
     navDuration: 320,
-    drawDuration: 1200,
+    drawDuration: 920,
     trackFadeDuration: 350,
     barDuration: 600,
     progressDuration: 600,
@@ -112,10 +113,10 @@ export function useStaggerEntrance<T extends HTMLElement>(
     const anim = scope.execute(() =>
       animate(nodes, {
         opacity: [0, 1],
-        translateY: [`${MOTION_PRESETS.linear.travelY}px`, '0px'],
-        duration: MOTION_PRESETS.linear.entranceDuration,
-        delay: stagger(MOTION_PRESETS.linear.staggerMs),
-        ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.entranceDuration),
+        translateY: [`${MOTION_PRESETS.apple.travelY}px`, '0px'],
+        duration: MOTION_PRESETS.apple.entranceDuration,
+        delay: stagger(MOTION_PRESETS.apple.staggerMs),
+        ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.entranceDuration),
       }),
     )
     return () => {
@@ -177,7 +178,7 @@ export function useFlipList<T extends HTMLElement>(orderKey: string, duration = 
               translateX: [dx, 0],
               translateY: [dy, 0],
               duration,
-              ease: MOTION_PRESETS.linear.spring(duration),
+              ease: MOTION_PRESETS.apple.spring(duration),
               onComplete: () => {
                 if (anim && latestAnim.current.get(el) === anim) {
                   el.style.transform = ''

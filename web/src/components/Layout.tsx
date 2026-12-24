@@ -81,8 +81,8 @@ export function Layout() {
       activeAnimRef.current = animate(bar, {
         translateX: [prev.x, next.x],
         scaleX: [prev.w / Math.max(1, next.w), 1],
-        duration: MOTION_PRESETS.linear.navDuration,
-        ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.navDuration),
+        duration: MOTION_PRESETS.apple.navDuration,
+        ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.navDuration),
       })
     }
     focusActive()
@@ -111,8 +111,8 @@ export function Layout() {
     const anim = animate(el, {
       opacity: [0, 1],
       translateY: [6, 0],
-      duration: MOTION_PRESETS.linear.pageDuration,
-      ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.pageDuration),
+      duration: MOTION_PRESETS.apple.pageDuration,
+      ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.pageDuration),
     })
     pageAnimRef.current = anim
     return () => {
@@ -149,7 +149,7 @@ export function Layout() {
         scaleX: [prev.w / Math.max(1, next.w), 1],
         opacity: 1,
         duration: 260,
-        ease: MOTION_PRESETS.linear.spring(260),
+        ease: MOTION_PRESETS.apple.spring(260),
       })
     },
     [reduced],

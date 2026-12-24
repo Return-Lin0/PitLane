@@ -130,8 +130,8 @@ export function Home() {
         opacity: [0, 1],
         translateY: [18, 0],
         duration: 380,
-        delay: stagger(MOTION_PRESETS.linear.staggerMs),
-        ease: MOTION_PRESETS.linear.spring(380),
+        delay: stagger(MOTION_PRESETS.apple.charStaggerMs),
+        ease: MOTION_PRESETS.apple.spring(380),
       }),
     )
     const intro = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-intro]'))
@@ -140,10 +140,10 @@ export function Home() {
         ? scope.execute(() =>
             animate(intro, {
               opacity: [0, 1],
-              translateY: [MOTION_PRESETS.linear.travelY, 0],
+              translateY: [MOTION_PRESETS.apple.travelY, 0],
               duration: 380,
-              delay: stagger(MOTION_PRESETS.linear.staggerMs, { start: 140 }),
-              ease: MOTION_PRESETS.linear.spring(380),
+              delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 140 }),
+              ease: MOTION_PRESETS.apple.spring(380),
             }),
           )
         : null
@@ -169,8 +169,8 @@ export function Home() {
     }
     const anim = animate(el, {
       scaleX: [0, 1],
-      duration: MOTION_PRESETS.linear.progressDuration,
-      ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.progressDuration),
+      duration: MOTION_PRESETS.apple.progressDuration,
+      ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.progressDuration),
     })
     return () => {
       anim.revert()

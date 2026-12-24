@@ -73,9 +73,9 @@ export function Standings() {
     const anim = scope.execute(() =>
       animate(bars, {
         scaleX: [0, 1],
-        duration: MOTION_PRESETS.linear.barDuration,
+        duration: MOTION_PRESETS.apple.barDuration,
         delay: stagger(16),
-        ease: MOTION_PRESETS.linear.spring(MOTION_PRESETS.linear.barDuration),
+        ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.barDuration),
       }),
     )
     return () => {
