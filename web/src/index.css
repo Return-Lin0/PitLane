@@ -172,6 +172,70 @@
     border-top: 1px solid var(--color-line);
   }
 
+  .bd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .bd-search {
+    width: 260px;
+    max-width: 100%;
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: var(--rad);
+    font: 500 12px var(--font-sans);
+    padding: 7px 9px;
+    min-height: 44px;
+    outline: none;
+  }
+
+  .bd-search::placeholder {
+    color: var(--color-dim);
+  }
+
+  .bd-search:focus {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+
+  .bd-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-muted);
+    margin-left: auto;
+  }
+
+  .bd-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .bd-sort:hover,
+  .bd-sort.on {
+    color: var(--color-ink);
+  }
+
+  .bd-sort-ind {
+    font-family: var(--font-mono);
+    min-width: 12px;
+    color: var(--color-dim);
+  }
+
+  .bd-sort-ind.on {
+    color: var(--color-f1-red);
+  }
+
   .kicker {
     font-family: var(--font-mono);
     font-size: 11px;

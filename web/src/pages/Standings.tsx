@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { animate, createScope, stagger } from 'animejs'
 import { Link } from 'react-router-dom'
+import { BoardDataTable, type BoardColumn, type BoardSort } from '../components/BoardDataTable'
 import { Empty, ErrorBox, Loading } from '../components/Feedback'
 import { ShareCardDialog } from '../components/ShareCardDialog'
 import { StarButton } from '../components/StarButton'
@@ -9,14 +10,60 @@ import { api } from '../lib/api'
 import { useFollow } from '../lib/follow'
 import { MOTION_PRESETS, useFlipList, useReducedMotion } from '../lib/motion'
 import { zhDriverName, zhTeam } from '../lib/format'
+import type { ConstructorStanding, DriverStanding } from '../lib/types'
 
 type Tab = 'drivers' | 'constructors'
+
+function compareDrivers(a: DriverStanding, b: DriverStanding, sort: BoardSort): number {
+  let diff = 0
+  switch (sort.id) {
+    case 'position':
+      diff = a.position - b.position
+      break
+    case 'name':
+      diff = zhDriverName(a.driverId, a.name).localeCompare(zhDriverName(b.driverId, b.name), 'zh-Hans-CN')
+      break
+    case 'team':
+      diff = zhTeam(a.team).localeCompare(zhTeam(b.team), 'zh-Hans-CN')
+      break
+    case 'wins':
+      diff = a.wins - b.wins
+      break
+    case 'points':
+      diff = a.points - b.points
+      break
+  }
+  if (diff === 0) return a.position - b.position
+  return sort.dir === 'asc' ? diff : -diff
+}
+
+function compareConstructors(a: ConstructorStanding, b: ConstructorStanding, sort: BoardSort): number {
+  let diff = 0
+  switch (sort.id) {
+    case 'position':
+      diff = a.position - b.position
+      break
+    case 'name':
+      diff = zhTeam(a.name).localeCompare(zhTeam(b.name), 'zh-Hans-CN')
+      break
+    case 'wins':
+      diff = a.wins - b.wins
+      break
+    case 'points':
+      diff = a.points - b.points
+      break
+  }
+  if (diff === 0) return a.position - b.position
+  return sort.dir === 'asc' ? diff : -diff
+}
 
 export function Standings() {
   const seasons = useQuery({ queryKey: ['seasons'], queryFn: api.seasons })
   const [tab, setTab] = useState<Tab>('drivers')
   const [selected, setSelected] = useState<number | null>(null)
   const [onlyFollowed, setOnlyFollowed] = useState(false)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<BoardSort | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareGenerating, setShareGenerating] = useState(false)
   const [shareOrigin, setShareOrigin] = useState<DOMRect | null>(null)
@@ -42,6 +89,8 @@ export function Standings() {
 
   useEffect(() => {
     setShareOpen(false)
+    setQuery('')
+    setSort(null)
   }, [tab, year])
 
   const driverList = drivers.data ?? []
@@ -124,11 +173,15 @@ export function Standings() {
           >
             仅看关注
           </button>
-          <select
-            className="select"
-            aria-label="选择赛季"
-            value={year ?? ''}
-            onChange={(e) => setSelected(Number(e.target.value))}
+            <select
+              className="select"
+              aria-label="选择赛季"
+              value={year ?? ''}
+              onChange={(e) => {
+                setSelected(Number(e.target.value))
+                setQuery('')
+                setSort(null)
+              }}
           >
             {(seasons.data ?? []).map((y) => (
               <option key={y} value={y}>
@@ -147,7 +200,13 @@ export function Standings() {
           <button
             key={t.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => {
+              if (t.key !== tab) {
+                setTab(t.key)
+                setQuery('')
+                setSort(null)
+              }
+            }}
             className={`tab ${tab === t.key ? 'active' : ''}`}
           >
             {t.label}
@@ -168,77 +227,189 @@ export function Standings() {
         />
       )}
 
-      {visibleCount > 0 && (
-        <div className="table-wrap">
-          <table ref={tableRef} className="tbl min-w-[560px]">
-            <thead>
-              <tr>
-                <th className="th sticky left-0 z-20 bg-surface">名次</th>
-                <th className="th">{tab === 'drivers' ? '车手' : '车队'}</th>
-                {tab === 'drivers' && <th className="th">车队</th>}
-                <th className="th text-right">胜场</th>
-                <th className="th w-40">积分</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tab === 'drivers'
-                ? driverVisible.map((d) => (
-                    <tr key={d.driverId} data-flip-id={`d-${d.driverId}`}>
-                      <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
-                        {d.position}
-                      </td>
-                      <td className="td font-medium">
-                        <div className="flex items-center gap-1">
-                          <StarButton
-                            kind="drivers"
-                            id={d.driverId}
-                            label={zhDriverName(d.driverId, d.name)}
-                          />
-                          <Link to={`/drivers/${d.driverId}`} className="hover:text-f1-red">
-                            {zhDriverName(d.driverId, d.name)}
-                          </Link>
-                        </div>
-                      </td>
-                      <td className="td text-muted">{zhTeam(d.team)}</td>
-                      <td className="td text-right font-mono">{d.wins}</td>
-                      <td className="td">
-                        <div className="flex items-center gap-2">
-                          <span className="ptb">
-                            <i style={{ width: `${(d.points / maxPoints) * 100}%` }} />
-                          </span>
-                          <span className="w-10 text-right font-mono font-medium">{d.points}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                : teamVisible.map((c) => (
-                    <tr key={c.teamId} data-flip-id={`t-${c.teamId}`}>
-                      <td className="td sticky left-0 z-10 bg-surface font-mono text-muted">
-                        {c.position}
-                      </td>
-                      <td className="td font-medium">
-                        <div className="flex items-center gap-1">
-                          <StarButton kind="teams" id={c.teamId} label={zhTeam(c.name)} />
-                          <Link to={`/teams/${c.teamId}`} className="hover:text-f1-red">
-                            {zhTeam(c.name)}
-                          </Link>
-                        </div>
-                      </td>
-                      <td className="td text-right font-mono">{c.wins}</td>
-                      <td className="td">
-                        <div className="flex items-center gap-2">
-                          <span className="ptb">
-                            <i style={{ width: `${(c.points / maxPoints) * 100}%` }} />
-                          </span>
-                          <span className="w-10 text-right font-mono font-medium">{c.points}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {visibleCount > 0 && (() => {
+        const q = query.trim().toLowerCase()
+        const driverMatched = q
+          ? driverVisible.filter((d) =>
+              [
+                zhDriverName(d.driverId, d.name),
+                d.name,
+                zhTeam(d.team),
+                d.team ?? '',
+                d.driverId,
+              ].some((s) => s.toLowerCase().includes(q)),
+            )
+          : driverVisible
+        const driverOrdered = sort ? [...driverMatched].sort((a, b) => compareDrivers(a, b, sort)) : driverMatched
+        const teamMatched = q
+          ? teamVisible.filter((c) =>
+              [zhTeam(c.name), c.name, c.teamId].some((s) => s.toLowerCase().includes(q)),
+            )
+          : teamVisible
+        const teamOrdered = sort ? [...teamMatched].sort((a, b) => compareConstructors(a, b, sort)) : teamMatched
+
+        const handleSort = (id: string, initialDir: 'asc' | 'desc') => {
+          setSort((cur) => {
+            if (!cur || cur.id !== id) return { id, dir: initialDir }
+            if (cur.dir === initialDir) return { id, dir: initialDir === 'asc' ? 'desc' : 'asc' }
+            return null
+          })
+        }
+        const reset = () => {
+          setQuery('')
+          setSort(null)
+        }
+
+        const driverColumns: BoardColumn<DriverStanding>[] = [
+          {
+            id: 'position',
+            label: '名次',
+            sticky: true,
+            sortable: true,
+            sortInitial: 'asc',
+            cellClassName: 'font-mono text-muted',
+            render: (d) => d.position,
+          },
+          {
+            id: 'name',
+            label: '车手',
+            sortable: true,
+            sortInitial: 'asc',
+            cellClassName: 'font-medium',
+            render: (d) => (
+              <div className="flex items-center gap-1">
+                <StarButton kind="drivers" id={d.driverId} label={zhDriverName(d.driverId, d.name)} />
+                <Link to={`/drivers/${d.driverId}`} className="hover:text-f1-red">
+                  {zhDriverName(d.driverId, d.name)}
+                </Link>
+              </div>
+            ),
+          },
+          {
+            id: 'team',
+            label: '车队',
+            sortable: true,
+            sortInitial: 'asc',
+            cellClassName: 'text-muted',
+            render: (d) => zhTeam(d.team),
+          },
+          {
+            id: 'wins',
+            label: '胜场',
+            align: 'right',
+            sortable: true,
+            sortInitial: 'desc',
+            cellClassName: 'font-mono',
+            render: (d) => d.wins,
+          },
+          {
+            id: 'points',
+            label: '积分',
+            headerClassName: 'w-40',
+            sortable: true,
+            sortInitial: 'desc',
+            render: (d) => (
+              <div className="flex items-center gap-2">
+                <span className="ptb">
+                  <i style={{ width: `${(d.points / maxPoints) * 100}%` }} />
+                </span>
+                <span className="w-10 text-right font-mono font-medium">{d.points}</span>
+              </div>
+            ),
+          },
+        ]
+
+        const teamColumns: BoardColumn<ConstructorStanding>[] = [
+          {
+            id: 'position',
+            label: '名次',
+            sticky: true,
+            sortable: true,
+            sortInitial: 'asc',
+            cellClassName: 'font-mono text-muted',
+            render: (c) => c.position,
+          },
+          {
+            id: 'name',
+            label: '车队',
+            sortable: true,
+            sortInitial: 'asc',
+            cellClassName: 'font-medium',
+            render: (c) => (
+              <div className="flex items-center gap-1">
+                <StarButton kind="teams" id={c.teamId} label={zhTeam(c.name)} />
+                <Link to={`/teams/${c.teamId}`} className="hover:text-f1-red">
+                  {zhTeam(c.name)}
+                </Link>
+              </div>
+            ),
+          },
+          {
+            id: 'wins',
+            label: '胜场',
+            align: 'right',
+            sortable: true,
+            sortInitial: 'desc',
+            cellClassName: 'font-mono',
+            render: (c) => c.wins,
+          },
+          {
+            id: 'points',
+            label: '积分',
+            headerClassName: 'w-40',
+            sortable: true,
+            sortInitial: 'desc',
+            render: (c) => (
+              <div className="flex items-center gap-2">
+                <span className="ptb">
+                  <i style={{ width: `${(c.points / maxPoints) * 100}%` }} />
+                </span>
+                <span className="w-10 text-right font-mono font-medium">{c.points}</span>
+              </div>
+            ),
+          },
+        ]
+
+        return tab === 'drivers' ? (
+          <BoardDataTable
+            columns={driverColumns}
+            rows={driverOrdered}
+            rowKey={(d) => d.driverId}
+            rowAttrs={(d) => ({ 'data-flip-id': `d-${d.driverId}` })}
+            query={query}
+            onQueryChange={setQuery}
+            placeholder="搜索车手或车队"
+            sort={sort}
+            onSort={handleSort}
+            onReset={reset}
+            filteredCount={driverOrdered.length}
+            totalCount={driverVisible.length}
+            emptyText="没有匹配的车手"
+            tableRef={tableRef}
+            tableClassName="tbl min-w-[560px]"
+            ariaLabel="车手积分榜"
+          />
+        ) : (
+          <BoardDataTable
+            columns={teamColumns}
+            rows={teamOrdered}
+            rowKey={(c) => c.teamId}
+            rowAttrs={(c) => ({ 'data-flip-id': `t-${c.teamId}` })}
+            query={query}
+            onQueryChange={setQuery}
+            placeholder="搜索车队"
+            sort={sort}
+            onSort={handleSort}
+            onReset={reset}
+            filteredCount={teamOrdered.length}
+            totalCount={teamVisible.length}
+            emptyText="没有匹配的车队"
+            tableRef={tableRef}
+            tableClassName="tbl min-w-[560px]"
+            ariaLabel="车队积分榜"
+          />
+        )
+      })()}
 
       <ShareCardDialog
         open={shareOpen}
