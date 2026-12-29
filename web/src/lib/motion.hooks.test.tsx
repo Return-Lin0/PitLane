@@ -75,10 +75,10 @@ describe('motion hooks：useStaggerEntrance', () => {
     expect(anime.animate).toHaveBeenCalledTimes(1)
     const options = anime.animate.mock.calls[0][1] as Record<string, unknown>
     expect(options.opacity).toEqual([0, 1])
-    expect(options.translateY).toEqual(['18px', '0px'])
-    expect(options.duration).toBe(420)
-    expect(options.delay).toBe(32)
-    expect((options.ease as { settlingDuration?: number }).settlingDuration).toBe(420)
+    expect(options.translateY).toEqual(['22px', '0px'])
+    expect(options.duration).toBe(540)
+    expect(options.delay).toBe(40)
+    expect((options.ease as { settlingDuration?: number }).settlingDuration).toBe(540)
 
     rerender(<StaggerHost k="2026:drivers" items={['a', 'b']} />)
     expect(anime.animate).toHaveBeenCalledTimes(1)

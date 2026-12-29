@@ -84,7 +84,7 @@ export function ModalDialog({
     const scope = createScope({ root: layer })
     enterScopeRef.current = scope
     scope.execute(() => {
-      animate(layer, { opacity: [0, 1], duration: 180, ease: 'out(2)' })
+      animate(layer, { opacity: [0, 1], duration: 220, ease: 'out(2)' })
       animate(panel, {
         translateX: [dx, 0],
         translateY: [dy, 0],
@@ -98,9 +98,9 @@ export function ModalDialog({
         animate(parts, {
           opacity: [0, 1],
           translateY: [10, 0],
-          duration: 340,
-          delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 70 }),
-          ease: MOTION_PRESETS.apple.spring(340),
+          duration: 400,
+          delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 80 }),
+          ease: MOTION_PRESETS.apple.spring(400),
         })
       }
     })
@@ -131,19 +131,19 @@ export function ModalDialog({
         if (!openRef.current) setVisible(false)
       },
     })
-    tl.add(panel, { opacity: [1, 0], duration: 80 }, 0)
+    tl.add(panel, { opacity: [1, 0], duration: 95 }, 0)
     tl.add(
       panel,
       {
         translateX: [0, dx],
         translateY: [0, dy],
         scale: [1, scale],
-        duration: 110,
-        ease: MOTION_PRESETS.apple.microSpring(110),
+        duration: 130,
+        ease: MOTION_PRESETS.apple.microSpring(130),
       },
-      30,
+      35,
     )
-    tl.add(layer, { opacity: [1, 0], duration: 120 }, 40)
+    tl.add(layer, { opacity: [1, 0], duration: 140 }, 45)
     exitAnimRef.current = tl
     return () => {
       tl.revert()

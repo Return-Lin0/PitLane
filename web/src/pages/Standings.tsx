@@ -125,7 +125,7 @@ export function Standings() {
       animate(bars, {
         scaleX: [0, 1],
         duration: MOTION_PRESETS.apple.barDuration,
-        delay: stagger(16),
+        delay: stagger(24),
         ease: MOTION_PRESETS.apple.spring(MOTION_PRESETS.apple.barDuration),
       }),
     )

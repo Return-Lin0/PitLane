@@ -148,8 +148,8 @@ export function Layout() {
         translateX: [prev?.x ?? next.x, next.x],
         scaleX: [prev.w / Math.max(1, next.w), 1],
         opacity: 1,
-        duration: 260,
-        ease: MOTION_PRESETS.apple.spring(260),
+        duration: 320,
+        ease: MOTION_PRESETS.apple.spring(320),
       })
     },
     [reduced],
@@ -164,7 +164,7 @@ export function Layout() {
       pill.style.opacity = '0'
       return
     }
-    hoverAnimRef.current = animate(pill, { opacity: 0, duration: 180, ease: 'out(2)' })
+    hoverAnimRef.current = animate(pill, { opacity: 0, duration: 220, ease: 'out(2)' })
   }, [reduced])
 
   return (

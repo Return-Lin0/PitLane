@@ -15,25 +15,25 @@ function cappedSpring(
   return easing
 }
 
-/** y-motion "apple" 预设：沉稳、干净、几乎零回弹（stage15） */
+/** y-motion "apple" 预设：沉稳、干净、几乎零回弹（stage15；2026-12-29 整体放慢一档，更舒缓） */
 export const MOTION_PRESETS = {
   apple: {
-    spring: (duration = 420) => cappedSpring({ stiffness: 260, damping: 24, mass: 1 }, duration),
-    microSpring: (duration = 260) => cappedSpring({ stiffness: 360, damping: 24, mass: 0.9 }, duration),
-    staggerMs: 32,
-    travelY: 18,
-    charStaggerMs: 28,
-    entranceDuration: 420,
-    pageDuration: 300,
-    countDuration: 1000,
-    modalDuration: 240,
+    spring: (duration = 540) => cappedSpring({ stiffness: 210, damping: 26, mass: 1 }, duration),
+    microSpring: (duration = 320) => cappedSpring({ stiffness: 300, damping: 26, mass: 0.9 }, duration),
+    staggerMs: 40,
+    travelY: 22,
+    charStaggerMs: 36,
+    entranceDuration: 540,
+    pageDuration: 380,
+    countDuration: 1200,
+    modalDuration: 280,
     modalExitDuration: 220,
-    starDuration: 420,
-    navDuration: 320,
-    drawDuration: 920,
-    trackFadeDuration: 350,
-    barDuration: 600,
-    progressDuration: 600,
+    starDuration: 520,
+    navDuration: 400,
+    drawDuration: 1100,
+    trackFadeDuration: 450,
+    barDuration: 760,
+    progressDuration: 760,
   },
 } as const
 

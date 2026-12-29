@@ -41,7 +41,7 @@ export function StarButton({
         if (!reduced && svgRef.current) {
           animRef.current?.revert()
           animRef.current = animate(svgRef.current, {
-            scale: [1, 1.18, 1],
+            scale: [1, 1.14, 1],
             duration: MOTION_PRESETS.apple.starDuration,
             ease: MOTION_PRESETS.apple.microSpring(MOTION_PRESETS.apple.starDuration),
             onComplete: () => {

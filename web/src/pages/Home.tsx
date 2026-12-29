@@ -128,10 +128,10 @@ export function Home() {
     const anim = scope.execute(() =>
       animate(chars, {
         opacity: [0, 1],
-        translateY: [18, 0],
-        duration: 380,
+        translateY: [MOTION_PRESETS.apple.travelY, 0],
+        duration: 480,
         delay: stagger(MOTION_PRESETS.apple.charStaggerMs),
-        ease: MOTION_PRESETS.apple.spring(380),
+        ease: MOTION_PRESETS.apple.spring(480),
       }),
     )
     const intro = Array.from(root.querySelectorAll<HTMLElement>('[data-hero-intro]'))
@@ -141,9 +141,9 @@ export function Home() {
             animate(intro, {
               opacity: [0, 1],
               translateY: [MOTION_PRESETS.apple.travelY, 0],
-              duration: 380,
-              delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 140 }),
-              ease: MOTION_PRESETS.apple.spring(380),
+              duration: 460,
+              delay: stagger(MOTION_PRESETS.apple.staggerMs, { start: 160 }),
+              ease: MOTION_PRESETS.apple.spring(460),
             }),
           )
         : null

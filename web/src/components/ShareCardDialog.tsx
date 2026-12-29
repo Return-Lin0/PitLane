@@ -189,7 +189,7 @@ export function ShareCardDialog({
   useEffect(() => {
     const el = bodyRef.current?.querySelector<HTMLElement>('.share-preview, .share-state')
     if (!el || prefersReducedMotion()) return
-    const anim = animate(el, { opacity: [0, 1], duration: 240, ease: 'out(2)' })
+    const anim = animate(el, { opacity: [0, 1], duration: 280, ease: 'out(2)' })
     return () => {
       anim.revert()
     }
