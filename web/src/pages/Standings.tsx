@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { animate, createScope, stagger } from 'animejs'
 import { Link } from 'react-router-dom'
 import { BoardDataTable, type BoardColumn, type BoardSort } from '../components/BoardDataTable'
@@ -95,6 +95,8 @@ export function Standings() {
 
   const driverList = drivers.data ?? []
   const teamList = constructors.data ?? []
+  // 分享弹层的 effect 依赖 standingsRows 的引用：用 memo 固定引用，避免父组件重渲染时反复重建分享图。
+  const shareRows = useMemo(() => driverList.slice(0, 5), [driverList])
   const driverVisible = onlyFollowed
     ? driverList.filter((d) => driverFollow.isFollowed(d.driverId))
     : [...driverList].sort(
@@ -416,7 +418,7 @@ export function Standings() {
         onClose={() => setShareOpen(false)}
         kind="standings"
         season={Number(year)}
-        standingsRows={driverList.slice(0, 5)}
+        standingsRows={shareRows}
         onGeneratingChange={setShareGenerating}
         originRect={shareOrigin}
       />

@@ -5,6 +5,9 @@ web/.npm-cache/
 # 构建产物
 web/dist/
 web/coverage/
+web/playwright-report/
+web/test-results/
+web/blob-report/
 api/bin/
 *.exe
 

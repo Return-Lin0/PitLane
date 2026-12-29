@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { ModalDialog } from './ModalDialog'
 import { showToast } from './Toast'
 import {
@@ -70,9 +70,10 @@ function triggerIcsDownload(result: IcsRangeResult): boolean {
 interface CalendarPreviewDialogProps {
   result: IcsRangeResult | null
   onClose: () => void
+  restoreFocusRef?: RefObject<HTMLElement | null>
 }
 
-export function CalendarPreviewDialog({ result, onClose }: CalendarPreviewDialogProps) {
+export function CalendarPreviewDialog({ result, onClose, restoreFocusRef }: CalendarPreviewDialogProps) {
   const open = result !== null
   const groups = result ? groupEvents(result.events) : []
   const hasEvents = Boolean(result && result.eventCount > 0)
@@ -94,6 +95,7 @@ export function CalendarPreviewDialog({ result, onClose }: CalendarPreviewDialog
       onClose={onClose}
       labelledBy="calendar-dlg-title"
       className="cal-dialog"
+      restoreFocusRef={restoreFocusRef}
       staggerSelector=".dialog-head, .cal-round, .cal-summary .sum-title, .cal-summary .sum-rows, .cal-summary .sum-note, .dialog-foot"
     >
       {result && (
@@ -223,6 +225,7 @@ export function CalendarExport({
   const [preview, setPreview] = useState<IcsRangeResult | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
 
   const all = useMemo(() => buildIcs('all', season, races), [season, races])
@@ -280,6 +283,7 @@ export function CalendarExport({
   return (
     <div className={`menu-wrap ${align === 'left' ? 'left' : ''}`} ref={wrapRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="btn btn-ghost"
         aria-haspopup="menu"
@@ -341,7 +345,11 @@ export function CalendarExport({
         </div>
       )}
 
-      <CalendarPreviewDialog result={preview} onClose={() => setPreview(null)} />
+      <CalendarPreviewDialog
+        result={preview}
+        onClose={() => setPreview(null)}
+        restoreFocusRef={triggerRef}
+      />
     </div>
   )
 }

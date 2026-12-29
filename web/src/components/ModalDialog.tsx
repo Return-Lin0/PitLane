@@ -1,5 +1,5 @@
 import { animate, createScope, createTimeline, stagger, type Scope, type Timeline } from 'animejs'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { MOTION_PRESETS, useReducedMotion } from '../lib/motion'
 
@@ -11,6 +11,8 @@ interface ModalDialogProps {
   children: ReactNode
   originRect?: DOMRect | null
   staggerSelector?: string
+  /** 关闭弹层后把焦点还给该元素；未提供时还给打开弹层时的 activeElement。 */
+  restoreFocusRef?: RefObject<HTMLElement | null>
 }
 
 const DEFAULT_STAGGER_SELECTOR = '.dialog-head, .dialog-body, .dialog-foot'
@@ -26,6 +28,7 @@ export function ModalDialog({
   children,
   originRect,
   staggerSelector = DEFAULT_STAGGER_SELECTOR,
+  restoreFocusRef,
 }: ModalDialogProps) {
   const [visible, setVisible] = useState(open)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -211,7 +214,9 @@ export function ModalDialog({
       window.clearTimeout(focusTimer)
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
-      previousFocus.current?.focus?.()
+      // 由菜单项打开的弹层：菜单已卸载，打开时的 activeElement（body）不可见，
+      // 此时把焦点还给调用方指定的触发按钮。
+      ;(restoreFocusRef?.current ?? previousFocus.current)?.focus?.()
     }
   }, [visible])
 
